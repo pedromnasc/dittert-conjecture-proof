@@ -329,20 +329,28 @@ adding two free zeros unconditionally minimizes over a strictly smaller face and
 overstates the bound.  `combined_permanent_derisk_n6.py` now computes the
 guaranteed bound over the worst placement.  Result:
 
-| Open cut | `per(B)` needed | guaranteed | verdict |
+The columns below are: the threshold, evaluated **only on the valid support
+domain** for support cuts (`[a_q, 3/50]`, see above); the rigorous floor
+`max(exact nu or M_z, 2/125)`; and the verdict, confirmed by a full enumeration
+of every inherited-zero placement (early-exit witness).
+
+| Open cut | `per(B)` needed | floor (exact) | verdict |
 | --- | ---: | ---: | --- |
-| proper `(1,2,3)`, `(2,1,3)` (absorb 1) | `0.01662` | `0.01645` | no |
-| proper `(1,3,2)`, `(3,1,2)` (absorb 1) | `0.01836` | `0.01728` | no |
-| proper `(1,4,1)`, `(4,1,1)` (absorb 1) | `0.02901` | `0.01922` | no |
-| proper `(2,2,2)` (absorb 2) | `0.01872` | `0.01758` (`nu`) | no |
-| proper `(2,3,1)`, `(3,2,1)` (absorb 2) | `0.03337` | `0.02083` (`nu`) | no |
-| support `z=1` (absorb 1) | `0.01652` | `0.01604` | no |
-| support `z=2` (absorb 1) | `0.01660` | `0.01645` | no |
+| proper `(1,2,3)`, `(2,1,3)` | `0.01662` | `nu = 0.01620` | no |
+| proper `(1,3,2)`, `(3,1,2)` | `0.01836` | `nu = 0.01707` | no |
+| proper `(1,4,1)`, `(4,1,1)` | `0.02901` | `nu = 0.01920` | no |
+| proper `(2,2,2)` | `0.01872` | `nu = 0.01758` | no |
+| proper `(2,3,1)`, `(3,2,1)` | `0.03337` | `nu = 0.02083` | no |
+| support `z=1` | `0.01651` | `2/125 = 0.01600` | no |
+| support `z=2` | `0.01660` | `M_2 = 81/5000 = 0.01620` | no |
 
 **After correct absorption handling, no open cut closes via the combined
 bound.**  The earlier "closures" of `(1,2,3),(2,1,3)` and support `z=2` were
 artifacts of adding two guaranteed-outside zeros; with only the one
-non-absorbed zero the guaranteed bound drops below threshold.
+non-absorbed zero the enumerated worst placement drops below threshold.  (The
+floor must be the *exact* staircase value, not a numeric permanent minimum: a
+numeric `M_2 ~ 0.0167` from too-few SLSQP starts would falsely close `z=2`.)
+The `(1,2,3),(2,1,3)` corner cuts are the closest, short by only `~4e-4`.
 
 **The one rigorous closure** stands independently: `B` lies on the two-zero
 face, so `per(B) >= max(nu, 2/125)`, and for `(1,1,4)` the block barycenter
@@ -355,26 +363,36 @@ open proper cuts from ten to nine.  A 3-independent-zero reduction is
 closed by the two-zero bound; every other open cut has `nu > 2/125` and gains
 nothing from it.
 
-### Remaining frontier for the hard cuts
+### Remaining frontier
 
-The `k=1,2` proper cuts need a different handle than a better `per(B)`:
+Nine proper cuts remain open — `(1,2,3),(2,1,3)` (`k=3`); `(1,3,2),(3,1,2),
+(2,2,2)` (`k=2`); `(1,4,1),(4,1,1),(2,3,1),(3,2,1)` (`k=1`) — plus the marginal
+risk band, which now has both the failing support cuts `z=1,2` and the
+uncovered `q<1` sub-interval `[1/125, 31/2000]`.  None of these is closed by a
+better `per(B)`; each needs a sharper argument:
 
-- **Fold the `k=1` proper cuts into the marginal large-line argument.**  A
-  `k=1` proper cut has `u+v = n-1`, the maximal proper zero block, so `B` is one
-  step from decomposable and `A` carries a distinguished large line.  The
-  marginal section's large-column support bound (`U_z`, `R_{0,z}`, `G_z`) is far
-  sharper than the crude `K(s)` and is the natural tool; the `k=1` cuts should
-  be routed through it rather than the proper-cut `K`.
+- **The two `k=3` corner cuts `(1,2,3),(2,1,3)` are the closest** (short by
+  `~4e-4`).  A modestly better deficit constant, or an exact combined
+  `1x2`-block-plus-one-zero reduction that beats the barycenter `nu` by a few
+  `e-4`, could close them; worth trying first since the gap is smallest.
+- **Fold the `k=1` cuts into the marginal large-line argument.**  A `k=1`
+  proper cut has `u+v = n-1`, the maximal proper zero block, so `B` is one step
+  from decomposable and `A` carries a distinguished large line.  The marginal
+  large-column bound (`U_z`, `R_{0,z}`, `G_z`) is far sharper than the crude
+  `K(s)`; route the `k=1` cuts through it.
 - **Strengthen the deficit lower bound** beyond `delta >= c_{u,v} s^2` for the
-  `k=2` cuts (a linear-in-`s` deficit term, or a cut-specific Pinsker bound that
-  keeps more than the quadratic).
+  `k=2` cuts (a linear-in-`s` term, or a cut-specific Pinsker bound keeping more
+  than the quadratic).
+- **Cover `[1/125, 31/2000]`** in the marginal case, where the large-column
+  argument is invalid (`q<1`): needs either a stronger first-variation marginal
+  bound pushing the safe interval past `31/2000`, or a dedicated small-`a`
+  argument.
 
-Each closed cut still needs an *exact* minimum-permanent reduction (in the style
-of `two_zero_permanent_polynomial`) before it counts; the de-risk tool only
-tells us which reductions are worth deriving.  Even so, this route is far more
-tractable than the 34-variable global SOS: each cut is one low-dimensional
-permanent minimization plus a Sturm/Bernstein check, and the open set is now
-seven cuts, all of one structural type.
+Each closing step still needs an *exact* reduction (Sturm/Bernstein, in the
+style of `two_zero_permanent_polynomial`) before it counts; the de-risk tool
+only says which are worth deriving.  Even so this route is far more tractable
+than the 34-variable global SOS: each cut is one low-dimensional permanent
+minimization plus an exact univariate check.
 
 ## Numerical geometry of the hard face
 

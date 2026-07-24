@@ -69,13 +69,13 @@ def _per_grad(D):
     pre[:, 1:] = np.cumprod(sel[:, :-1], 1)
     suf[:, :-1] = np.cumprod(sel[:, :0:-1], 1)[:, ::-1]
     cof = pre * suf
-    grad = np.zeros((N, N))
-    for r in range(N):
-        np.add.at(grad[r], PERM[:, r], cof[:, r])
+    grad = np.empty((N, N))
+    for r in range(N):                         # bincount scatter (fast)
+        grad[r] = np.bincount(PERM[:, r], weights=cof[:, r], minlength=N)
     return float(np.prod(sel, 1).sum()), grad
 
 
-def min_permanent(zeros, starts=22, seed=7):
+def min_permanent(zeros, starts=8, seed=7):
     allowed = [(i, j) for i in range(N) for j in range(N) if (i, j) not in zeros]
     aidx = np.array(allowed); nv = len(allowed)
     amat = np.zeros((2 * N, nv))
@@ -92,12 +92,12 @@ def min_permanent(zeros, starts=22, seed=7):
     rng = np.random.default_rng(seed); best = np.inf
     for _ in range(starts):
         M = np.zeros((N, N)); M[aidx[:, 0], aidx[:, 1]] = rng.random(nv) + 1e-2
-        for _ in range(150):
+        for _ in range(80):
             M /= M.sum(1, keepdims=True); M /= M.sum(0, keepdims=True)
         res = optimize.minimize(
             lambda x: pg(x)[0], M[aidx[:, 0], aidx[:, 1]], jac=lambda x: pg(x)[1],
             method="SLSQP", bounds=[(0, 1)] * nv, constraints=cons,
-            options={"ftol": 1e-13, "maxiter": 400})
+            options={"ftol": 1e-12, "maxiter": 200})
         if abs(amat @ res.x - bvec).max() < 1e-7 and res.x.min() > -1e-7:
             best = min(best, pg(res.x)[0])
     return best
@@ -122,43 +122,71 @@ def proper_threshold(u, v, k):
 
 L_FLOAT = 2 / 125  # the two-zero bound per(B) >= 2/125 (always valid)
 
+# All placements of the two inherited zeros: distinct rows AND distinct columns
+# (independence), anywhere in the grid.  This automatically covers every
+# absorption case -- a zero landing inside the cut pattern simply adds nothing.
+_CENTER = (N - 1) / 2
 
-def worst_one_extra(fixed_zeros, excl_rows, excl_cols, starts=6):
-    """Guaranteed bound when the cut pattern can absorb only ONE inherited zero:
-    place the single guaranteed-outside zero (independent of the pattern:
-    outside excl_rows/excl_cols) in the worst position and take the minimum
-    permanent.  Skips degenerate (near-decomposable) placements."""
+
+def _centrality(cell):
+    return -abs(cell[0] - _CENTER) - abs(cell[1] - _CENTER)
+
+
+INHERITED_PAIRS = [
+    (a, b)
+    for a, b in itertools.combinations(
+        [(i, j) for i in range(N) for j in range(N)], 2)
+    if a[0] != b[0] and a[1] != b[1]
+]
+
+
+def guaranteed(fixed_zeros, need, floor, starts=14):
+    """Minimum permanent guaranteed for every admissible B: the min, over every
+    placement of the two inherited independent zeros, of the min permanent of
+    ``fixed_zeros`` (block/column) union those two zeros.
+
+    ``floor`` is a RIGOROUS lower bound (max of the cut's own exact staircase
+    value and 2/125); if it already reaches ``need`` the cut closes with no
+    search.  Otherwise we enumerate all placements and early-exit as soon as one
+    drops below ``need`` (a witness that the cut is OPEN).  Candidate patterns
+    are ordered by size then centrality, so the strongest (permanent-reducing,
+    most-absorbed) placements -- where any witness lives -- are checked first.
+    Returns (closes, value)."""
+    if floor >= need:
+        return True, floor
+    fixed = frozenset(fixed_zeros)
+    # rank each placement by (new zeros added, then centrality): the worst
+    # placements add the fewest zeros (one absorbed) and sit centrally.
+    candidates = sorted(
+        {fixed | {z1, z2} for z1, z2 in INHERITED_PAIRS},
+        key=lambda pat: (len(pat), -sum(_centrality(c) for c in pat - fixed)),
+    )
     best = float("inf")
-    for i in range(N):
-        for j in range(N):
-            if i in excl_rows or j in excl_cols:
-                continue
-            p = min_permanent(fixed_zeros | {(i, j)}, starts=starts)
-            if p > 5e-3:                       # ignore decomposable placements
-                best = min(best, p)
-    return best
+    for pattern in candidates:
+        p = min_permanent(pattern, starts=starts)
+        if p <= 5e-3:                          # decomposable placement: skip
+            continue
+        best = min(best, p)
+        if best < need:                        # witness: the cut stays OPEN
+            return False, best
+    return True, best
 
 
 def proper_report():
     print("PROPER CUTS  (sharp bound K(s)=nu(1-s/k)^6 - gamma + c_uv s^2 > 0)")
-    print("guaranteed per(B) accounts for the block absorbing an inherited zero")
-    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'guar.':>8} {'absorb':>7} {'closes':>7}")
+    print("guaranteed per(B) = worst over all placements of the inherited zeros")
+    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'guar.':>8} {'closes':>7}")
     for u in range(1, N):
         for v in range(1, N - u):
             k = N - u - v
             g = lambda m: exact.gamma(m) if m > 1 else 1  # noqa: E731
             nu = float(g(N - u) * g(N - v) / g(k))
             need = proper_threshold(u, v, k)
-            brows, bcols = list(range(N - u, N)), list(range(N - v, N))
+            brows, bcols = range(N - u, N), range(N - v, N)
             block = frozenset((i, j) for i in brows for j in bcols)
-            # a u x v block holds two independent zeros iff u>=2 AND v>=2
-            if u >= 2 and v >= 2:
-                absorb, guar = 2, max(nu, L_FLOAT)      # no zero guaranteed outside
-            else:
-                absorb = 1
-                guar = max(nu, L_FLOAT, worst_one_extra(block, set(brows), set(bcols)))
+            closes, guar = guaranteed(block, need, max(nu, L_FLOAT))
             print(f"{f'({u},{v},{k})':>9} {nu:>8.5f} {need:>8.5f} {guar:>8.5f} "
-                  f"{absorb:>7} {str(guar >= need):>7}")
+                  f"{str(closes):>7}")
 
 
 # --------------------------------------------------------------------------- #
@@ -183,8 +211,32 @@ def _support_gap(case_bound: Fraction, z: int):
     return exact.poly_sub(left, right)
 
 
+def support_valid_left():
+    """Rational a_q >= the q=1 crossing, with q>1 certified to its right; the
+    support-gap derivation is valid only on [a_q, 3/50]."""
+    q_minus_one = exact.poly_sub(_Q, _EPOW)
+    lo, hi = RISK_L, RISK_R
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if exact.poly_eval(q_minus_one, mid) > 0:
+            hi = mid
+        else:
+            lo = mid
+    scale = 2000
+    a_q = Fraction(-(-(hi * scale).numerator // (hi * scale).denominator), scale)
+    if not (a_q >= hi and exact.poly_eval(q_minus_one, a_q) > 0
+            and exact.sturm_root_count(q_minus_one, a_q, RISK_R) == 0):
+        raise AssertionError("failed to certify the q>1 sub-interval")
+    return a_q
+
+
+A_Q = support_valid_left()
+
+
 def support_threshold(z):
-    xs = [RISK_L + (RISK_R - RISK_L) * Fraction(i, 400) for i in range(401)]
+    # The support gap need only be positive on the VALID domain [a_q, 3/50];
+    # evaluating from 1/125 would overstate the threshold.
+    xs = [A_Q + (RISK_R - A_Q) * Fraction(i, 400) for i in range(401)]
     lo, hi = 0.0, 0.25
     for _ in range(45):
         mid = (lo + hi) / 2
@@ -197,17 +249,18 @@ def support_threshold(z):
 
 
 def support_report():
-    print("\nSUPPORT CUTS  (current M_z = L = 2/125 for z=1,2)")
-    print("a single zero column can absorb only ONE inherited zero (they need")
-    print("distinct columns), so only one extra zero is guaranteed outside it.")
-    print(f"{'z':>3} {'need':>8} {'col':>8} {'guar.':>8} {'closes':>7}")
+    print(f"\nSUPPORT CUTS  (threshold on valid domain [{A_Q},3/50])")
+    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'guar.':>8} {'closes':>7}")
+    g = lambda m: exact.gamma(m) if m > 1 else 1  # noqa: E731
     for z in (1, 2):
         need = support_threshold(z)
         column = frozenset((i, 0) for i in range(z))
-        col = min_permanent(column)
-        guar = max(col, L_FLOAT,
-                   worst_one_extra(column, set(range(z)), {0}))
-        print(f"{z:>3} {need:>8.5f} {col:>8.5f} {guar:>8.5f} {str(guar >= need):>7}")
+        # exact staircase lower bound for a z x 1 zero block (Hwang), not a
+        # numeric permanent -- a numeric floor can overstate and falsely close.
+        m_z = float(max(Fraction(2, 125),
+                        g(N - z) * g(N - 1) / g(N - z - 1)))
+        closes, guar = guaranteed(column, need, m_z)
+        print(f"{z:>3} {need:>8.5f} {m_z:>8.5f} {guar:>8.5f} {str(closes):>7}")
 
 
 def main():
