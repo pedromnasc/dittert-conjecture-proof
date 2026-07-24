@@ -67,6 +67,14 @@ class FixedColumn:
     scale: float = 0.0
 
 
+def object_vector_array(vectors) -> np.ndarray:
+    """Pack differently sized numeric vectors into a one-dimensional array."""
+    payload = np.empty(len(vectors), dtype=object)
+    for index, vector in enumerate(vectors):
+        payload[index] = np.asarray(vector)
+    return payload
+
+
 def canonicalize(vector: np.ndarray) -> np.ndarray:
     vector = np.asarray(vector, dtype=float)
     norm = float(np.linalg.norm(vector))
@@ -383,8 +391,15 @@ def save_archive(
 ) -> None:
     if len(fixed) != len(fixed_model_weights) or len(rays) != len(ray_model_weights):
         raise AssertionError("column/weight mismatch while saving")
+    if any(np.asarray(item.column).shape != target.shape for item in fixed):
+        raise AssertionError("fixed-column/target shape mismatch while saving")
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp.npz")
+    fixed_columns = (
+        np.stack([np.asarray(item.column, dtype=float) for item in fixed])
+        if fixed
+        else np.empty((0, len(target)), dtype=float)
+    )
     np.savez_compressed(
         temporary,
         schema=np.asarray("complete-degree6-persistent-v1"),
@@ -396,13 +411,15 @@ def save_archive(
         minimum_reduced=np.asarray(minimum_reduced),
         fixed_tiers=np.asarray([item.tier for item in fixed], dtype=np.int8),
         fixed_blocks=np.asarray([item.block for item in fixed], dtype=np.int16),
+        fixed_vectors=object_vector_array([item.vector for item in fixed]),
+        fixed_columns=fixed_columns,
         fixed_scales=np.asarray([item.scale for item in fixed]),
         fixed_model_weights=fixed_model_weights,
         fixed_weights=fixed_model_weights
         / np.asarray([item.scale for item in fixed]),
         ray_tiers=np.asarray([ray.tier for ray in rays], dtype=np.int8),
         ray_blocks=np.asarray([ray.block for ray in rays], dtype=np.int16),
-        ray_vectors=np.asarray([ray.vector for ray in rays], dtype=object),
+        ray_vectors=object_vector_array([ray.vector for ray in rays]),
         ray_scales=np.asarray([ray.scale for ray in rays]),
         ray_created=np.asarray([ray.created for ray in rays], dtype=np.int32),
         ray_model_weights=ray_model_weights,

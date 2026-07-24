@@ -280,16 +280,32 @@ def save_archive(
     inequality_names: tuple[str, ...],
     inequality_scales: np.ndarray,
     inequality_model_weights: np.ndarray,
+    fixed: list[tuple[int, int, np.ndarray, np.ndarray]],
+    fixed_columns: list[np.ndarray],
     fixed_scales: np.ndarray,
     fixed_model_weights: np.ndarray,
     rays: list[complete6.Ray],
     ray_model_weights: np.ndarray,
 ) -> None:
+    if not (
+        len(fixed)
+        == len(fixed_columns)
+        == len(fixed_scales)
+        == len(fixed_model_weights)
+    ):
+        raise AssertionError("fixed-column/weight mismatch while saving")
+    if len(rays) != len(ray_model_weights):
+        raise AssertionError("ray/weight mismatch while saving")
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp.npz")
-    vector_payload = np.empty(len(rays), dtype=object)
-    for index, ray in enumerate(rays):
-        vector_payload[index] = ray.vector
+    # Direction metadata makes every checkpoint independent of the original
+    # seed archives.  Expanded 94,414-entry columns are retained only for a
+    # positive result, where the archive must be fully reconstructible.
+    fixed_column_payload = (
+        complete6.object_vector_array(fixed_columns)
+        if complete
+        else np.empty(0, dtype=object)
+    )
     np.savez_compressed(
         temporary,
         schema=np.asarray("complete-degree8-jacobian-persistent-v1"),
@@ -308,12 +324,16 @@ def save_archive(
         inequality_scales=inequality_scales,
         inequality_model_weights=inequality_model_weights,
         inequality_weights=inequality_model_weights / inequality_scales,
+        fixed_tiers=np.asarray([item[0] for item in fixed], dtype=np.int8),
+        fixed_blocks=np.asarray([item[1] for item in fixed], dtype=np.int16),
+        fixed_vectors=complete6.object_vector_array([item[2] for item in fixed]),
+        fixed_columns=fixed_column_payload,
         fixed_scales=fixed_scales,
         fixed_model_weights=fixed_model_weights,
         fixed_weights=fixed_model_weights / fixed_scales,
         ray_tiers=np.asarray([ray.tier for ray in rays], dtype=np.int8),
         ray_blocks=np.asarray([ray.block for ray in rays], dtype=np.int16),
-        ray_vectors=vector_payload,
+        ray_vectors=complete6.object_vector_array([ray.vector for ray in rays]),
         ray_scales=np.asarray([ray.scale for ray in rays]),
         ray_created=np.asarray([ray.created for ray in rays], dtype=np.int32),
         ray_model_weights=ray_model_weights,
@@ -980,6 +1000,8 @@ def main() -> None:
                     inequality_names=inequality_names,
                     inequality_scales=inequality_scales,
                     inequality_model_weights=inequality_model_weights,
+                    fixed=active,
+                    fixed_columns=fixed_columns,
                     fixed_scales=fixed_scales,
                     fixed_model_weights=fixed_model_weights,
                     rays=rays,
@@ -1118,6 +1140,8 @@ def main() -> None:
                 inequality_names=inequality_names,
                 inequality_scales=inequality_scales,
                 inequality_model_weights=inequality_model_weights,
+                fixed=active,
+                fixed_columns=fixed_columns,
                 fixed_scales=fixed_scales,
                 fixed_model_weights=fixed_model_weights,
                 rays=rays,
@@ -1139,6 +1163,8 @@ def main() -> None:
         inequality_names=inequality_names,
         inequality_scales=inequality_scales,
         inequality_model_weights=inequality_model_weights,
+        fixed=active,
+        fixed_columns=fixed_columns,
         fixed_scales=fixed_scales,
         fixed_model_weights=fixed_model_weights,
         rays=rays,
