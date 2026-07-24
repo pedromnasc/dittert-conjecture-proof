@@ -138,6 +138,17 @@ def multinomial(exponent: tuple[int, ...]) -> int:
     return result
 
 
+def integral_gram(factor: np.ndarray) -> np.ndarray:
+    if factor.size == 0:
+        return np.zeros((factor.shape[0], factor.shape[0]), dtype=np.int64)
+    maximum = max(abs(int(value)) for value in factor.ravel())
+    bound = maximum * maximum * factor.shape[1]
+    if bound > np.iinfo(np.int64).max:
+        return factor.astype(object) @ factor.astype(object).T
+    factor64 = factor.astype(np.int64, copy=False)
+    return factor64 @ factor64.T
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -195,19 +206,15 @@ def verify(path: Path) -> str:
             raise AssertionError(f"invalid factor shape in block {block}")
         if factor.dtype.kind not in "iu":
             raise AssertionError("factor is not integral")
-        entries = [[int(value) for value in row] for row in factor]
+        gram = integral_gram(factor)
         square_count += factor.shape[1]
         for left, alpha in enumerate(basis):
             for right, beta in enumerate(basis):
-                gram_entry = sum(
-                    entries[left][column] * entries[right][column]
-                    for column in range(factor.shape[1])
-                )
                 exponent = tuple(
                     parity[index] + alpha[index] + beta[index]
                     for index in range(nvar)
                 )
-                sos[exponent] += gram_entry
+                sos[exponent] += int(gram[left, right])
 
     gap = exact_gap(case)
     if set(gap) != set(exponents):

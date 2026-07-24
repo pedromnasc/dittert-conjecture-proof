@@ -172,3 +172,18 @@ The floating-point discovery and dyadic-rounding programs are retained in
 `search_three_zero_equalized_sos_n6.py`,
 `search_three_zero_independent_sos_n6.py`, and their two certificate builders.
 Their floating-point output is not trusted by the exact verifiers.
+
+Given the numerical search outputs, reproduce the shipped dyadic scale with
+the following explicit builder commands:
+
+```bash
+python n6/build_three_zero_equalized_certificate.py \
+  /tmp/n6_three_zero_l_shape_sos.npz \
+  n6/three_zero_l_shape_exact_certificate.npz --exponent 16
+python n6/build_three_zero_equalized_certificate.py \
+  /tmp/n6_three_zero_exceptional_ordinary_sos.npz \
+  n6/three_zero_exceptional_ordinary_exact_certificate.npz --exponent 16
+python n6/build_three_zero_independent_certificate.py \
+  /tmp/n6_three_zero_independent_sos.npz \
+  n6/three_zero_independent_exact_certificate.npz --exponent 16
+```

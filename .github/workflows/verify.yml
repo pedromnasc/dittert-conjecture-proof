@@ -63,6 +63,13 @@ jobs:
         working-directory: n5
         run: if python -O verify_primary.py; then exit 1; fi
 
+      - name: Verify n=6 bundle integrity
+        working-directory: n6
+        run: sha256sum -c SHA256SUMS
+
+      - name: Compile n=6 Python sources
+        run: python -m py_compile n6/*.py
+
       - name: Verify the closed n=6 subcases
         working-directory: n6
         run: |

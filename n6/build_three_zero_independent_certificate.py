@@ -26,7 +26,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--exponent", type=int, default=18)
+    parser.add_argument("--exponent", type=int, default=16)
     args = parser.parse_args()
     if not 1 <= args.exponent <= 28:
         parser.error("--exponent must lie in [1,28]")

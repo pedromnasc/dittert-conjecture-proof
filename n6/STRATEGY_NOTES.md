@@ -182,10 +182,14 @@ residual is
 31741313/43486543872 > 0.
 ```
 
-It independently reconstructs the group action, family objective, and
-literal 720-term permanent. Thus all complete three-zero patterns are ruled
-out, and a hypothetical global maximizer must have at least four zeroes. See
-`THREE_ZERO_SUBCASES.md` for the exact matrices, archive hashes, and scope.
+It reconstructs the family objective and literal 720-term permanent without
+importing the search program, and checks the archive against a locally stated
+order-12 permutation action. The group formula mirrors the discovery code;
+soundness comes from exact coefficient reconstruction and the nonnegativity of
+every permuted square, not from an independent derivation of that formula.
+Thus all complete three-zero patterns are ruled out, and a hypothetical global
+maximizer must have at least four zeroes. See `THREE_ZERO_SUBCASES.md` for the
+exact matrices, archive hashes, and scope.
 
 ## Spectral stationarity and degree-eight Jacobian modes
 

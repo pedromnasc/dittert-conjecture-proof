@@ -80,6 +80,7 @@ python3 verify_primary.py dittert_n5_exact_certificate.npz
 
 # n=6: verify the closed subcases (not the full conjecture)
 cd ../n6
+sha256sum -c SHA256SUMS
 python3 -I verify_seven_parameter.py
 python3 -I test_rejects_corrupt_seven_parameter.py
 python3 -I verify_three_zero_equalized.py

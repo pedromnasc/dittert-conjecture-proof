@@ -115,6 +115,12 @@ def exact_gap():
 
 
 def variable_group() -> tuple[tuple[int, ...], ...]:
+    # Soundness only requires every image used below to be a variable
+    # permutation: each transformed factor square is then nonnegative on the
+    # orthant.  Matching the intended order-12 action makes the certificate
+    # compact and checkable against its archive, while the exact coefficient
+    # reconstruction—not an independent derivation of this formula—proves the
+    # polynomial identity.
     edges = {
         pair: index
         for index, pair in enumerate(
@@ -137,7 +143,7 @@ def variable_group() -> tuple[tuple[int, ...], ...]:
             result.append(tuple(image))
     group = tuple(sorted(set(result)))
     if len(group) != 12 or any(sorted(image) != list(range(NVAR)) for image in group):
-        raise AssertionError("invalid independently reconstructed symmetry group")
+        raise AssertionError("invalid locally specified symmetry group")
     return group
 
 
