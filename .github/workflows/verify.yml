@@ -63,9 +63,19 @@ jobs:
         working-directory: n5
         run: if python -O verify_primary.py; then exit 1; fi
 
-      - name: Verify the closed n=6 symmetric subcase
+      - name: Verify the closed n=6 subcases
         working-directory: n6
-        run: python -I verify_symmetric_subcase.py
+        run: |
+          python -I verify_seven_parameter.py
+          python -O -I verify_seven_parameter.py
+          python -I test_rejects_corrupt_seven_parameter.py
+          python -I verify_three_zero_equalized.py
+          python -O -I verify_three_zero_equalized.py
+          python -I test_rejects_corrupt_three_zero.py
+          python -I verify_three_zero_independent.py
+          python -O -I verify_three_zero_independent.py
+          python -I test_rejects_corrupt_three_zero_independent.py
+          python -I verify_symmetric_subcase.py
 
       - name: Verify n=8 package integrity
         working-directory: n8

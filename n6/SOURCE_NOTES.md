@@ -28,6 +28,26 @@ Repository integration made the following changes:
 - recorded the negative equality-only LP result explicitly, rather than
   presenting the Jacobian columns as a certificate.
 
+Subsequent work in this repository added:
+
+- an exact 64-block SOS certificate for the complete seven-parameter
+  two-zero family, checked independently by a literal 720-term permanent
+  expansion in `verify_seven_parameter.py`;
+- exact 32-block and 64-block SOS certificates excluding the L-shape and
+  exceptional-to-ordinary complete three-zero patterns, again checked by
+  literal 720-term permanent expansions;
+- an exact 86-block group-averaged SOS certificate excluding the remaining
+  independent-diagonal complete three-zero pattern, with a separate verifier
+  reconstructing all 18,564 coefficients and the literal permanent;
+- a persistent column generator for the complete parity-matched degree-six
+  cone and its degree-eight lift;
+- the complete rank-18 invariant linear-multiplier KKT equality space;
+- all 141 degree-two-monomial derivative-inequality orbits;
+- three quadratic-SOS multiplier blocks, with their group-compressed maps
+  audited against literal group averages; and
+- the support-tangent Hessian necessary condition, compressed to one PSD
+  block and independently coefficient-audited.
+
 The fixed-zero-pattern equalization step used in
 `SYMMETRIC_SUBCASE.md` is Lemma 3.4 of:
 
@@ -35,5 +55,6 @@ G.-S. Cheon and I. M. Wanless, *Some results towards the Dittert conjecture on
 permanents*, Linear Algebra and its Applications 436 (2012), 791--801,
 [doi:10.1016/j.laa.2010.08.041](https://doi.org/10.1016/j.laa.2010.08.041).
 
-The exact verifier and spectral note establish closed or necessary subresults
-only. They do not constitute a proof of Dittert's conjecture for `n=6`.
+The exact verifiers and spectral note establish closed or necessary
+subresults only. They do not constitute a proof of Dittert's conjecture for
+`n=6`.

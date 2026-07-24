@@ -5,10 +5,11 @@ claim that an arbitrary maximizer on the face has this full symmetry.
 
 ## Relation to the fixed-zero-pattern reduction
 
-Lemma 3.4 of Cheon and Wanless, quoting results of Hwang, says that on a fixed
-complete zero pattern a maximizer can be chosen so that rows with the same
-zero pattern are equal, and likewise for columns. For the complete zero set
-$\{(0,0),(1,1)\}$, this reduces a possible maximizer to
+Lemma 3.4 of Cheon and Wanless, quoting results of Hwang, says that a global
+maximizer can be replaced by another global maximizer with the same complete
+zero pattern so that rows with the same zero pattern are equal, and likewise
+for columns. For the complete zero set $\{(0,0),(1,1)\}$, this reduces a
+possible global maximizer to
 
 \[
 A=
@@ -36,9 +37,10 @@ Direct permanent expansion gives
 \]
 
 This seven-parameter reduction applies only when these are all the zeroes;
-additional-zero supports need separate treatment. The result proved below is
-the further fully face-symmetric specialization, not the whole
-seven-parameter problem.
+additional-zero supports need separate treatment. The whole seven-parameter
+family has now been closed by a separate exact SOS certificate; see
+`SEVEN_PARAMETER_SUBCASE.md`. The result below is the earlier, independent
+fully face-symmetric specialization.
 
 Primary source: G.-S. Cheon and I. M. Wanless,
 [*Some results towards the Dittert conjecture on permanents*](https://doi.org/10.1016/j.laa.2010.08.041),

@@ -40,19 +40,24 @@ Author: **Pedro Paulo Marques do Nascimento** (`pedromnasc`).
 | `n=14,15,16` | [PDF](n14-n16/dittert_n14_n16_proof_2026-07-23.pdf) · [LaTeX](n14-n16/dittert_n14_n16_proof_2026-07-23.tex) | [reproduction guide](n14-n16/README.md) · [source and citation notes](n14-n16/SOURCE_NOTES.md) |
 
 The unresolved `n=6` directory contains proof-search material rather than a
-full certificate. It now includes an [exactly closed symmetric
-subcase](n6/SYMMETRIC_SUBCASE.md), its [exact
-verifier](n6/verify_symmetric_subcase.py), and a [spectral stationarity
-obstruction](n6/SPECTRAL_STATIONARITY.md). The precise remaining gaps and
-negative search results are kept in [the strategy notes](n6/STRATEGY_NOTES.md).
+full certificate. It now includes an [exactly closed seven-parameter
+two-zero family](n6/SEVEN_PARAMETER_SUBCASE.md), its [exact SOS
+verifier](n6/verify_seven_parameter.py), [exact certificates for all three
+complete three-zero pattern types](n6/THREE_ZERO_SUBCASES.md), the earlier
+[fully symmetric subcase](n6/SYMMETRIC_SUBCASE.md), and a [spectral
+stationarity obstruction](n6/SPECTRAL_STATIONARITY.md). Consequently any
+hypothetical boundary maximizer must have at least four zeroes. The precise
+remaining gaps and negative search results are kept in [the strategy
+notes](n6/STRATEGY_NOTES.md).
 
 ## Reproduce the exact checks
 
 Python 3.10 or newer is sufficient for the standard-library verifiers. NumPy
-is used by two additional `n=4` checks. SymPy is used by the closed `n=6`
-symmetric-subcase verifier and the independent Sturm audits for `n=11`
-through `16`. Exact dependency versions used in automated verification are
-recorded in `requirements-audit.txt`.
+is used by two additional `n=4` checks and the exact SOS verifiers for the
+closed `n=6` families. SymPy is used by the closed `n=6` symmetric-subcase
+verifier and the independent Sturm audits for `n=11` through `16`. Exact
+dependency versions used in automated verification are recorded in
+`requirements-audit.txt`.
 
 ```bash
 git clone https://github.com/pedromnasc/dittert-conjecture-proof.git
@@ -73,8 +78,14 @@ cd ../n5
 sha256sum -c SHA256SUMS
 python3 verify_primary.py dittert_n5_exact_certificate.npz
 
-# n=6: verify the closed symmetric subcase (not the full conjecture)
+# n=6: verify the closed subcases (not the full conjecture)
 cd ../n6
+python3 -I verify_seven_parameter.py
+python3 -I test_rejects_corrupt_seven_parameter.py
+python3 -I verify_three_zero_equalized.py
+python3 -I test_rejects_corrupt_three_zero.py
+python3 -I verify_three_zero_independent.py
+python3 -I test_rejects_corrupt_three_zero_independent.py
 python3 -I verify_symmetric_subcase.py
 
 # n=8: check integrity, run two independent exact verifiers, and test them
@@ -117,10 +128,13 @@ silently disabled. The same commands run automatically on every push and pull
 request through GitHub Actions.
 
 The expected final status is `CERTIFIED` for each `n=4` verifier, the `n=5`
-verifier, and the primary `n=8`, `n=9`, and `n=10` verifiers; `INDEPENDENT AUDIT
-CERTIFIED` for the independent `n=8`, `n=9`, and `n=10` verifiers and each SymPy
-audit; and
-`ALL CASES CERTIFIED` for each multi-dimension primary verifier. No
+verifier, and the primary `n=8`, `n=9`, and `n=10` verifiers;
+`SEVEN-PARAMETER TWO-ZERO FAMILY CERTIFIED`, `TWO EQUALIZED THREE-ZERO
+FAMILIES CERTIFIED`, `INDEPENDENT THREE-ZERO FAMILY CERTIFIED`, and `SYMMETRIC
+TWO-ZERO SUBCASE CERTIFIED` for the `n=6` subcase checks; `INDEPENDENT AUDIT
+CERTIFIED` for the independent `n=8`, `n=9`, and `n=10` verifiers and each
+SymPy audit; and `ALL CASES CERTIFIED` for each multi-dimension primary
+verifier. No
 floating-point value is used in a correctness decision. The `n=8`, `n=9`, and `n=10`
 packages use only the Python standard library and test identical behavior
 under Python's optimized mode.

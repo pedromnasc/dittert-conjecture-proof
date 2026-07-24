@@ -1,4 +1,4 @@
-// Generate invariant degree-eight target and Jacobian coefficient rows.
+// Generate invariant degree-eight target and KKT/Jacobian coefficient rows.
 //
 // This is search infrastructure, not a proof verifier. The output contains
 // one row per monomial orbit on the face x[0,0]=x[1,1]=0.
@@ -21,6 +21,12 @@ using Matrix6 = std::array<std::array<int, 6>, 6>;
 static uint64_t choose_table[42][9];
 static int cell_to_var[6][6];
 static std::array<std::pair<int, int>, 34> var_to_cell;
+static int pair_orbit[34][34];
+static std::vector<std::pair<int, int>> pair_orbit_representatives;
+static int symmetric_pair_orbit[34][34];
+static std::vector<std::pair<int, int>> symmetric_pair_orbit_representatives;
+static int triple_orbit[34][34][34];
+static std::vector<std::array<int, 3>> triple_orbit_representatives;
 
 static void build_choose_table() {
     for (int n = 0; n <= 41; ++n) {
@@ -131,6 +137,94 @@ static std::vector<Permutation> build_group() {
     return group;
 }
 
+static void build_pair_orbits(const std::vector<Permutation>& group) {
+    for (auto& row : pair_orbit) {
+        std::fill(std::begin(row), std::end(row), -1);
+    }
+    for (int left = 0; left < 34; ++left) {
+        for (int kkt = 0; kkt < 34; ++kkt) {
+            if (pair_orbit[left][kkt] >= 0) continue;
+            const int orbit = static_cast<int>(pair_orbit_representatives.size());
+            pair_orbit_representatives.push_back({left, kkt});
+            for (const auto& permutation : group) {
+                const int image_left = permutation[left];
+                const int image_kkt = permutation[kkt];
+                assert(
+                    pair_orbit[image_left][image_kkt] < 0
+                    || pair_orbit[image_left][image_kkt] == orbit
+                );
+                pair_orbit[image_left][image_kkt] = orbit;
+            }
+        }
+    }
+    assert(pair_orbit_representatives.size() == 21);
+}
+
+static void build_symmetric_pair_orbits(
+    const std::vector<Permutation>& group
+) {
+    for (auto& row : symmetric_pair_orbit) {
+        std::fill(std::begin(row), std::end(row), -1);
+    }
+    for (int left = 0; left < 34; ++left) {
+        for (int right = left; right < 34; ++right) {
+            if (symmetric_pair_orbit[left][right] >= 0) continue;
+            const int orbit = static_cast<int>(
+                symmetric_pair_orbit_representatives.size()
+            );
+            symmetric_pair_orbit_representatives.push_back({left, right});
+            for (const auto& permutation : group) {
+                int image_left = permutation[left];
+                int image_right = permutation[right];
+                if (image_left > image_right) {
+                    std::swap(image_left, image_right);
+                }
+                assert(
+                    symmetric_pair_orbit[image_left][image_right] < 0
+                    || symmetric_pair_orbit[image_left][image_right] == orbit
+                );
+                symmetric_pair_orbit[image_left][image_right] = orbit;
+                symmetric_pair_orbit[image_right][image_left] = orbit;
+            }
+        }
+    }
+    assert(symmetric_pair_orbit_representatives.size() == 16);
+}
+
+static void build_triple_orbits(const std::vector<Permutation>& group) {
+    for (auto& matrix : triple_orbit) {
+        for (auto& row : matrix) {
+            std::fill(std::begin(row), std::end(row), -1);
+        }
+    }
+    for (int left = 0; left < 34; ++left) {
+        for (int right = left; right < 34; ++right) {
+            for (int kkt = 0; kkt < 34; ++kkt) {
+                if (triple_orbit[left][right][kkt] >= 0) continue;
+                const int orbit = static_cast<int>(
+                    triple_orbit_representatives.size()
+                );
+                triple_orbit_representatives.push_back({left, right, kkt});
+                for (const auto& permutation : group) {
+                    int image_left = permutation[left];
+                    int image_right = permutation[right];
+                    if (image_left > image_right) {
+                        std::swap(image_left, image_right);
+                    }
+                    const int image_kkt = permutation[kkt];
+                    assert(
+                        triple_orbit[image_left][image_right][image_kkt] < 0
+                        || triple_orbit[image_left][image_right][image_kkt]
+                            == orbit
+                    );
+                    triple_orbit[image_left][image_right][image_kkt] = orbit;
+                }
+            }
+        }
+    }
+    assert(triple_orbit_representatives.size() == 141);
+}
+
 static inline bool bit_get(
     const std::vector<uint64_t>& bits, uint32_t index
 ) {
@@ -188,6 +282,28 @@ static bool is_f_edge(const std::array<uint8_t, 6>& edge) {
     return all_rows || all_columns;
 }
 
+static bool is_square_free_f_edge(const std::array<uint8_t, 6>& monomial) {
+    for (int index = 1; index < 6; ++index) {
+        if (monomial[index - 1] == monomial[index]) return false;
+    }
+    return is_f_edge(monomial);
+}
+
+// Coefficient of S*dF/dx_variable-6F at a degree-six monomial.
+static int kkt_coefficient(
+    uint8_t variable, const std::array<uint8_t, 6>& monomial
+) {
+    int result = -6 * static_cast<int>(is_square_free_f_edge(monomial));
+    for (int position = 0; position < 6; ++position) {
+        if (position && monomial[position - 1] == monomial[position]) continue;
+        auto edge = monomial;
+        edge[position] = variable;
+        std::sort(edge.begin(), edge.end());
+        result += static_cast<int>(is_square_free_f_edge(edge));
+    }
+    return result;
+}
+
 static int kernel_sum_edge(
     const Matrix6& kernel,
     int left_index,
@@ -242,6 +358,9 @@ static std::array<int64_t, 5> jacobian_ordered_pair(
 struct Constraint {
     int64_t target = 0;
     std::array<int64_t, 5> jacobian{};
+    std::array<int64_t, 21> kkt_pairs{};
+    std::array<int64_t, 141> kkt_inequalities{};
+    std::array<int64_t, 16> hessian{};
     int multinomial = 0;
     int edge_pair_coefficient = 0;
 };
@@ -263,6 +382,41 @@ static Constraint constraint_for(const Monomial& monomial) {
     }
 
     const auto kernels = component_kernels();
+
+    // Complete invariant degree-two monomial multipliers of the KKT
+    // derivative inequalities D_v=6F-S*dF/dx_v >= 0 at a maximizer.
+    for (int left = 0; left < 34; ++left) {
+        if (counts[left] == 0) continue;
+        for (int right = left; right < 34; ++right) {
+            if (counts[right] - static_cast<int>(right == left) <= 0) continue;
+            std::array<uint8_t, 6> remainder{};
+            int position = 0;
+            bool removed_left = false;
+            bool removed_right = false;
+            for (uint8_t variable : monomial) {
+                if (variable == left && !removed_left) {
+                    removed_left = true;
+                    continue;
+                }
+                if (variable == right && !removed_right) {
+                    removed_right = true;
+                    continue;
+                }
+                assert(position < 6);
+                remainder[position++] = variable;
+            }
+            assert(removed_left && removed_right && position == 6);
+            for (int kkt = 0; kkt < 34; ++kkt) {
+                const int coefficient = -kkt_coefficient(
+                    static_cast<uint8_t>(kkt), remainder
+                );
+                result.kkt_inequalities[
+                    triple_orbit[left][right][kkt]
+                ] += coefficient;
+            }
+        }
+    }
+
     const int support_size = static_cast<int>(support.size());
     if (support_size >= 6) {
         for (int i0 = 0; i0 < support_size - 5; ++i0)
@@ -295,21 +449,72 @@ static Constraint constraint_for(const Monomial& monomial) {
             }
             assert(position == 2);
 
+            // At a local maximum, the Hessian is nonpositive along every
+            // support-preserving simplex-tangent direction
+            // Z_i=x_i(S h_i-H), H=sum_a x_a h_a.  Since F is square-free,
+            // -Z^T Hess(F) Z contributes, for each i<j in this F edge,
+            // -2*x_edge*(S h_i-H)*(S h_j-H).  Contract its quadratic h-form
+            // with each of the 16 invariant symmetric-pair Gram coordinates.
+            auto add_q_difference = [&](int i, int p, int j, int q, int scale) {
+                result.hessian[symmetric_pair_orbit[i][j]] += scale;
+                result.hessian[symmetric_pair_orbit[i][q]] -= scale;
+                result.hessian[symmetric_pair_orbit[p][j]] -= scale;
+                result.hessian[symmetric_pair_orbit[p][q]] += scale;
+            };
+            for (int first = 0; first < 6; ++first) {
+                for (int second = first + 1; second < 6; ++second) {
+                    const int i = edge[first];
+                    const int j = edge[second];
+                    add_q_difference(
+                        i, leftover[0], j, leftover[1], -2
+                    );
+                    if (leftover[0] != leftover[1]) {
+                        add_q_difference(
+                            i, leftover[1], j, leftover[0], -2
+                        );
+                    }
+                }
+            }
+
             const auto first = jacobian_ordered_pair(
                 edge, leftover[0], leftover[1], kernels
             );
             if (leftover[0] == leftover[1]) {
                 result.edge_pair_coefficient += 1;
+                result.kkt_pairs[
+                    pair_orbit[leftover[0]][leftover[1]]
+                ] -= 6;
                 for (int k = 0; k < 5; ++k) {
                     result.jacobian[k] += first[k];
                 }
             } else {
                 result.edge_pair_coefficient += 2;
+                result.kkt_pairs[
+                    pair_orbit[leftover[0]][leftover[1]]
+                ] -= 6;
+                result.kkt_pairs[
+                    pair_orbit[leftover[1]][leftover[0]]
+                ] -= 6;
                 const auto second = jacobian_ordered_pair(
                     edge, leftover[1], leftover[0], kernels
                 );
                 for (int k = 0; k < 5; ++k) {
                     result.jacobian[k] += first[k] + second[k];
+                }
+            }
+
+            // For x_w x_v(S*dF/dx_v), write the two leftover variables as
+            // the variable from S and the multiplier w.  Each v in the
+            // square-free F edge contributes once.  When the leftovers are
+            // distinct, both ordered assignments occur.
+            for (uint8_t kkt : edge) {
+                result.kkt_pairs[
+                    pair_orbit[leftover[1]][kkt]
+                ] += 1;
+                if (leftover[0] != leftover[1]) {
+                    result.kkt_pairs[
+                        pair_orbit[leftover[0]][kkt]
+                    ] += 1;
                 }
             }
         }
@@ -329,6 +534,9 @@ int main(int argc, char** argv) {
     build_choose_table();
     build_variable_maps();
     const auto group = build_group();
+    build_pair_orbits(group);
+    build_symmetric_pair_orbits(group);
+    build_triple_orbits(group);
     const uint32_t total = static_cast<uint32_t>(choose_table[41][8]);
     std::vector<uint64_t> visited(
         (static_cast<uint64_t>(total) + 63) / 64, 0
@@ -342,7 +550,19 @@ int main(int argc, char** argv) {
     output
         << "rank,m0,m1,m2,m3,m4,m5,m6,m7,multinomial,edgepair,target,"
         << "j_sp_diag,j_sp_cross,j_con_diag,j_con_cross,"
-        << "j_std_diag\n";
+        << "j_std_diag";
+    for (const auto& [left, kkt] : pair_orbit_representatives) {
+        output << ",kkt_l" << left << "_v" << kkt;
+    }
+    for (const auto& representative : triple_orbit_representatives) {
+        output << ",ineq_l" << representative[0]
+               << "_w" << representative[1]
+               << "_v" << representative[2];
+    }
+    for (const auto& [left, right] : symmetric_pair_orbit_representatives) {
+        output << ",hess_l" << left << "_w" << right;
+    }
+    output << '\n';
 
     uint64_t orbit_count = 0;
     uint64_t relevant_count = 0;
@@ -376,6 +596,9 @@ int main(int argc, char** argv) {
                << ',' << constraint.edge_pair_coefficient
                << ',' << constraint.target;
         for (int64_t value : constraint.jacobian) output << ',' << value;
+        for (int64_t value : constraint.kkt_pairs) output << ',' << value;
+        for (int64_t value : constraint.kkt_inequalities) output << ',' << value;
+        for (int64_t value : constraint.hessian) output << ',' << value;
         output << '\n';
     }
     output.close();
@@ -384,6 +607,12 @@ int main(int argc, char** argv) {
     metadata << "total_degree8_monomials=" << total << '\n';
     metadata << "group_order=" << group.size() << '\n';
     metadata << "orbit_count=" << orbit_count << '\n';
+    metadata << "ordered_pair_orbits="
+             << pair_orbit_representatives.size() << '\n';
+    metadata << "inequality_triple_orbits="
+             << triple_orbit_representatives.size() << '\n';
+    metadata << "symmetric_pair_orbits="
+             << symmetric_pair_orbit_representatives.size() << '\n';
     metadata << "orbits_containing_F_edge=" << relevant_count << '\n';
     metadata << "minimum_unadjusted_scaled_coefficient="
              << minimum_target << '\n';
