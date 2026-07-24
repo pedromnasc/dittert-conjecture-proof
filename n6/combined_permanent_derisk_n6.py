@@ -11,11 +11,14 @@ independent zeros of ``A``.  This program measures, for each OPEN n=6 cut,
   * a verdict    : whether the guaranteed minimum permanent -- the minimum over
                   every placement of the inherited zeros -- can reach it.
 
-Because every cut turns out OPEN, the program proves each verdict by exhibiting
-a single WITNESS placement whose min permanent is below the threshold (early
-exit); that reported value is one witness, NOT the minimum over all placements,
-so transpose-equivalent cuts may report different witnesses.  A rigorous FLOOR
-(the exact staircase value or 2/125) guards against a false close.
+For cuts whose sampled threshold exceeds the rigorous floor, the program seeks
+a single WITNESS placement whose numerical permanent is below the threshold
+(early exit); that reported value is one witness, NOT the minimum over all
+placements, so transpose-equivalent cuts may report different witnesses.  The
+search is numerical evidence only.  If the rigorous FLOOR (the exact staircase
+value or 2/125) exceeds the sampled threshold, the result is still
+INCONCLUSIVE: finite sampling does not certify a threshold on a continuous
+interval.
 
 The worst-placement caveat is essential.  A ``u x v`` block can already contain
 one (or, when ``u>=2`` and ``v>=2``, both) of the two independent zeros, and a
@@ -24,19 +27,20 @@ columns).  So only the zeros that CANNOT be absorbed are guaranteed to add new
 constraints; adding two free zeros unconditionally minimizes over a strictly
 smaller face and overstates the bound.
 
-This is a NUMERICAL diagnostic (SLSQP permanent minimization with an analytic
-gradient), not a proof.  A cut only "closes" here if the guaranteed bound
-exceeds the threshold, and even then it still needs an exact minimum-permanent
-reduction (in the style of ``verify_dittert_n8.two_zero_permanent_polynomial``)
-before it counts.
+This is a NUMERICAL diagnostic (sampled thresholds and SLSQP permanent
+minimization with an analytic gradient), not a proof.  It never certifies a cut
+as closed.  Any promising floor/threshold comparison still needs an exact
+continuous threshold certificate and an exact minimum-permanent reduction (in
+the style of ``verify_dittert_n8.two_zero_permanent_polynomial``).
 
-Findings (after correct absorption handling): NO open cut closes via the
-combined bound.  The corner proper cut ``(1,1,4)`` is closed separately and
-rigorously by ``per(B) >= 2/125`` alone (see ``diagnose_cut_scoreboard_n6.py``);
-the earlier "closures" of ``(1,2,3),(2,1,3)`` and support ``z=2`` were artifacts
-of adding two guaranteed-outside zeros. The small-``k`` proper cuts need a
-different argument (folding the ``k=1`` cuts into the marginal large-line bound,
-and/or a stronger deficit bound than ``c_{u,v} s^2``).
+Findings (after correct absorption handling): the diagnostic finds no numerical
+improvement that resolves an open cut.  The corner proper cut ``(1,1,4)`` is
+closed separately and rigorously by ``per(B) >= 2/125`` together with the exact
+sharp-K check (see ``diagnose_cut_scoreboard_n6.py``); the earlier reported
+"closures" of ``(1,2,3),(2,1,3)`` and support ``z=2`` were artifacts of adding
+two guaranteed-outside zeros. The small-``k`` proper cuts need a different
+argument (folding the ``k=1`` cuts into the marginal large-line bound, and/or a
+stronger deficit bound than ``c_{u,v} s^2``).
 
 Run with the discovery venv (numpy + scipy)::
 
@@ -125,8 +129,6 @@ def proper_threshold(u, v, k):
     return hi
 
 
-L_FLOAT = 2 / 125  # the two-zero bound per(B) >= 2/125 (always valid)
-
 # All placements of the two inherited zeros: distinct rows AND distinct columns
 # (independence), anywhere in the grid.  This automatically covers every
 # absorption case -- a zero landing inside the cut pattern simply adds nothing.
@@ -145,24 +147,26 @@ INHERITED_PAIRS = [
 ]
 
 
-def combined_bound(fixed_zeros, need, floor, starts=14):
-    """Decide whether the combined bound can close a cut, and return evidence.
+def combined_bound(fixed_zeros, need, floor: Fraction, starts=14):
+    """Numerically test the combined bound and return conservative evidence.
 
     ``floor`` is a RIGOROUS lower bound on the guaranteed minimum permanent (the
-    max of the cut's own exact staircase value and 2/125).  If ``floor >= need``
-    the cut closes and we return ("floor", floor).  Otherwise we search over
-    every placement of the two inherited independent zeros -- min permanent of
-    ``fixed_zeros`` union those two zeros -- and early-exit as soon as one drops
-    below ``need``, returning ("witness", value): a SINGLE placement below the
-    threshold, which is proof the cut stays OPEN (it is not the minimum over all
-    placements).  Candidates are ordered smallest-pattern-first so the strongest
-    permanent-reducing placements, where any witness lives, are checked first.
-    If no placement drops below ``need`` we return (None, "inconclusive", best):
-    this is a finite-start non-convex SLSQP search, so the absence of a witness
-    does NOT prove that every placement's true minimum exceeds ``need``.  Only
-    the exact-floor branch can certify a closure."""
-    if floor >= need:
-        return True, "floor", floor
+    max of the cut's own exact staircase value and 2/125).  ``need`` is only a
+    sampled estimate of the continuous threshold.  Therefore ``floor >= need``
+    is promising but cannot certify closure; return an inconclusive
+    sampled-floor comparison.  Otherwise search over every placement of the two
+    inherited independent zeros -- min permanent of ``fixed_zeros`` union those
+    two zeros -- and early-exit as soon as one numerical value drops below
+    ``need``.  The result is a SINGLE numerical witness, not the minimum over
+    placements and not an exact proof.  Candidates are ordered
+    smallest-pattern-first so the strongest permanent-reducing placements,
+    where any witness lives, are checked first.  If no placement drops below
+    ``need``, return inconclusive: finite-start non-convex SLSQP supplies no
+    global lower bound."""
+    if not isinstance(floor, Fraction):
+        raise TypeError("floor must remain an exact Fraction")
+    if float(floor) >= need:
+        return None, "sampled-floor", float(floor)
     fixed = frozenset(fixed_zeros)
     candidates = sorted(
         {fixed | {z1, z2} for z1, z2 in INHERITED_PAIRS},
@@ -181,25 +185,25 @@ def combined_bound(fixed_zeros, need, floor, starts=14):
     return None, "inconclusive", best
 
 
-_VERDICT = {True: "CLOSES", False: "open", None: "inconcl."}
+_VERDICT = {False: "open evid.", None: "inconcl."}
 
 
 def proper_report():
     print("PROPER CUTS  (sharp bound K(s)=nu(1-s/k)^6 - gamma + c_uv s^2 > 0)")
-    print("open verdicts are proved by a single witness placement below 'need';")
-    print("that value is a witness (per(B) of one placement), not the minimum.")
-    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'value':>8} {'kind':>10} {'verdict':>9}")
+    print("'need' is sampled; witnesses are numerical evidence, not minima or proofs.")
+    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'value':>8} "
+          f"{'kind':>13} {'verdict':>10}")
     for u in range(1, N):
         for v in range(1, N - u):
             k = N - u - v
             g = lambda m: exact.gamma(m) if m > 1 else 1  # noqa: E731
-            nu = float(g(N - u) * g(N - v) / g(k))
+            nu = g(N - u) * g(N - v) / g(k)
             need = proper_threshold(u, v, k)
             brows, bcols = range(N - u, N), range(N - v, N)
             block = frozenset((i, j) for i in brows for j in bcols)
-            closes, kind, value = combined_bound(block, need, max(nu, L_FLOAT))
-            print(f"{f'({u},{v},{k})':>9} {nu:>8.5f} {need:>8.5f} {value:>8.5f} "
-                  f"{kind:>10} {_VERDICT[closes]:>9}")
+            closes, kind, value = combined_bound(block, need, max(nu, L))
+            print(f"{f'({u},{v},{k})':>9} {float(nu):>8.5f} {need:>8.5f} "
+                  f"{value:>8.5f} {kind:>13} {_VERDICT[closes]:>10}")
 
 
 # --------------------------------------------------------------------------- #
@@ -262,27 +266,29 @@ def support_threshold(z):
 
 
 def support_report():
-    print(f"\nSUPPORT CUTS  (threshold on valid domain [{A_Q},3/50])")
-    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'value':>8} {'kind':>10} {'verdict':>9}")
+    print(f"\nSUPPORT CUTS  (sampled threshold on valid domain [{A_Q},3/50])")
+    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'value':>8} "
+          f"{'kind':>13} {'verdict':>10}")
     g = lambda m: exact.gamma(m) if m > 1 else 1  # noqa: E731
     for z in (1, 2):
         need = support_threshold(z)
         column = frozenset((i, 0) for i in range(z))
         # exact staircase lower bound for a z x 1 zero block (Hwang), not a
         # numeric permanent -- a numeric floor can overstate and falsely close.
-        m_z = float(max(Fraction(2, 125),
-                        g(N - z) * g(N - 1) / g(N - z - 1)))
+        m_z = max(Fraction(2, 125),
+                  g(N - z) * g(N - 1) / g(N - z - 1))
         closes, kind, value = combined_bound(column, need, m_z)
-        print(f"{z:>3} {need:>8.5f} {m_z:>8.5f} {value:>8.5f} {kind:>10} "
-              f"{_VERDICT[closes]:>9}")
+        print(f"{z:>3} {need:>8.5f} {float(m_z):>8.5f} {value:>8.5f} "
+              f"{kind:>13} {_VERDICT[closes]:>10}")
 
 
 def main():
     print(f"n=6 gamma={GAMMA_F:.7g}  (numerical de-risk, not a proof)\n")
     proper_report()
     support_report()
-    print("\nWith correct absorption handling, no open cut closes via the")
-    print("combined bound. (1,1,4) is closed separately by per(B)>=2/125 alone.")
+    print("\nThis numerical helper certifies no closures. With correct absorption")
+    print("handling it finds no improvement that resolves an open cut.")
+    print("(1,1,4) is certified separately by diagnose_cut_scoreboard_n6.py.")
 
 
 if __name__ == "__main__":

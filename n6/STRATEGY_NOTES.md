@@ -286,9 +286,9 @@ margin of every cut.  Current state:
 | Cut | Status | Exact margin |
 | --- | --- | --- |
 | two-zero permanent gap (symmetric face) | closed | `L-gamma = 23/40500` |
-| marginal cut outside risk `[1/125, 3/50]` | closed | Sturm, 0 roots |
+| marginal cut outside risk `[1/125, 3/50]` | closed | Sturm, 0 roots; exact denominator `>0` and `D(11/100)>gamma` |
 | subset-deficit constants `c_d` | closed | Bernstein `> 0` |
-| support-cut validity band `q>1` | **open** | valid on `[153/10000, 3/50]`; `[1/125, 19/1250]` UNCOVERED (`q<1`); crossing in `(19/1250, 153/10000)` |
+| support-cut validity band `q>1` | **open** | valid on `[153/10000, 3/50]`; `[1/125, 153/10000)` UNCOVERED (`q<1` through `19/1250`, then an untested crossing bracket) |
 | support cut `z=1` on `[a_q, 3/50]` | **open** | exact witness `gap(153/10000) < 0` |
 | support cut `z=2` on `[a_q, 3/50]` | **open** | exact witness `gap(a*) < 0` |
 | support cuts `z=3,4` on `[a_q, 3/50]` | closed | Bernstein `> 0` |
@@ -300,11 +300,13 @@ large-column derivation requires `q(a) > 1` (that is what caps every
 non-distinguished row sum below one and makes `U_z` a valid product upper
 bound).  For `n=6`, `q(1/125)-1 = -0.00745 < 0`; the `q=1` crossing is at
 `a* ~ 0.0152930`, bracketed exactly by `q<1` on `[1/125, 19/1250]` and `q>1` on
-`[153/10000, 3/50]`.  So the support argument is valid only on
-`[153/10000, 3/50]`, and the band `[1/125, 19/1250]` of the marginal risk
-interval is **uncovered by any current argument** — a real gap in the marginal
-case beyond the `z=1,2` failures.  (`z=1,2` fail on the valid domain too, shown
-by exact negative witnesses; `z=3,4` pass there.)
+`[153/10000, 3/50]`.  So the support argument is certified only on
+`[153/10000, 3/50]`.  The full band `[1/125, 153/10000)` is **uncovered by the
+current exact checks**: `q<1` makes the support argument invalid through
+`19/1250`, while the small rounding bracket `(19/1250, 153/10000)` contains the
+algebraic crossing but is simply untested.  This is a real gap in the marginal
+case beyond the `z=1,2` failures.  (`z=1,2` fail on the certified valid domain
+too, shown by exact negative witnesses; `z=3,4` pass there.)
 
 Two `n=8` bounds were tested on the proper cuts and both fail at `n=6`:
 
@@ -336,16 +338,20 @@ contain one of the inherited zeros (both, when `u>=2` and `v>=2`), and a single
 zero column can contain at most one (the two need distinct columns).  So only
 the zeros that cannot be absorbed are *guaranteed* to add new constraints;
 adding two free zeros unconditionally minimizes over a strictly smaller face and
-overstates the bound.  `combined_permanent_derisk_n6.py` now enumerates every
-inherited-zero placement; each open verdict is proved by a single witness
-placement whose min permanent falls below the threshold (it is a witness, not
-the minimum over all placements), guarded from below by the exact floor.
-Result:
+overstates the bound.  `combined_permanent_derisk_n6.py` now includes every
+inherited-zero placement in its candidate set; each negative verdict has a
+single numerical witness placement whose computed permanent falls below the
+sampled threshold (it is a witness, not the minimum over all placements).
+This is de-risking evidence, not an exact proof; the exact floor prevents the
+search from pretending to improve a bound below an already known rigorous
+value.  Result:
 
-The columns below are: the threshold, evaluated **only on the valid support
-domain** for support cuts (`[a_q, 3/50]`, see above); the rigorous floor
-`max(exact nu or M_z, 2/125)`; and the verdict, confirmed by a full enumeration
-of every inherited-zero placement (early-exit witness).
+The columns below are: the sampled threshold, evaluated **only on the certified
+support domain** for support cuts (`[a_q, 3/50]`, see above); the rigorous floor
+`max(exact nu or M_z, 2/125)`; and the numerical verdict.  The candidate set
+contains every inherited-zero placement, but the search exits as soon as it
+finds one sub-threshold placement, so the reported value is not a minimum over
+all placements.
 
 | Open cut | `per(B)` needed | floor (exact) | verdict |
 | --- | ---: | ---: | --- |
@@ -357,8 +363,9 @@ of every inherited-zero placement (early-exit witness).
 | support `z=1` | `0.01651` | `2/125 = 0.01600` | no |
 | support `z=2` | `0.01660` | `M_2 = 81/5000 = 0.01620` | no |
 
-**After correct absorption handling, no open cut closes via the combined
-bound.**  The earlier "closures" of `(1,2,3),(2,1,3)` and support `z=2` were
+**After correct absorption handling, the numerical diagnostic finds no open
+cut that the combined bound closes.**  The earlier reported "closures" of
+`(1,2,3),(2,1,3)` and support `z=2` were
 artifacts of adding two guaranteed-outside zeros; with only the one
 non-absorbed zero a witness placement drops below threshold.  (The
 floor must be the *exact* staircase value, not a numeric permanent minimum: a
@@ -380,9 +387,10 @@ nothing from it.
 
 Nine proper cuts remain open — `(1,2,3),(2,1,3)` (`k=3`); `(1,3,2),(3,1,2),
 (2,2,2)` (`k=2`); `(1,4,1),(4,1,1),(2,3,1),(3,2,1)` (`k=1`) — plus the marginal
-risk band, which now has both the failing support cuts `z=1,2` and the
-uncovered `q<1` sub-interval `[1/125, 19/1250]`.  None of these is closed by a
-better `per(B)`; each needs a sharper argument:
+risk band, which now has both the failing support cuts `z=1,2` and the full
+uncovered exact-check interval `[1/125, 153/10000)` (the initial portion has
+`q<1`; the crossing bracket is untested).  None of these is closed by the
+combined-bound diagnostic; each needs a sharper argument:
 
 - **The two `k=3` corner cuts `(1,2,3),(2,1,3)` are the closest** (short by
   `~4e-4`).  A modestly better deficit constant, or an exact combined
@@ -396,10 +404,11 @@ better `per(B)`; each needs a sharper argument:
 - **Strengthen the deficit lower bound** beyond `delta >= c_{u,v} s^2` for the
   `k=2` cuts (a linear-in-`s` term, or a cut-specific Pinsker bound keeping more
   than the quadratic).
-- **Cover `[1/125, 19/1250]`** in the marginal case, where the large-column
-  argument is invalid (`q<1`): needs either a stronger first-variation marginal
-  bound pushing the safe interval past the `q=1` crossing `~0.0153`, or a
-  dedicated small-`a` argument.
+- **Cover `[1/125, 153/10000]`** in the marginal case.  The large-column
+  argument is invalid where `q<1`, and its present exact certificate starts only
+  at `153/10000`; this needs either a stronger first-variation marginal bound
+  pushing the safe interval past the `q=1` crossing `~0.0153`, tighter exact
+  localization around that crossing, or a dedicated small-`a` argument.
 
 Each closing step still needs an *exact* reduction (Sturm/Bernstein, in the
 style of `two_zero_permanent_polynomial`) before it counts; the de-risk tool

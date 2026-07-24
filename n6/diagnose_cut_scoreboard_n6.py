@@ -44,7 +44,12 @@ SUBSET_RADIUS = Fraction(1, 4)
 
 
 def line(tag: str, verdict: str, detail: str) -> None:
-    mark = {"PASS": "  ok ", "OPEN": ">>OPEN", "INFO": "  -- "}[verdict]
+    mark = {
+        "PASS": "  ok ",
+        "OPEN": ">>OPEN",
+        "INCONCLUSIVE": "  ?? ",
+        "INFO": "  -- ",
+    }[verdict]
     print(f"{mark} {tag:<34} {detail}")
 
 
@@ -122,10 +127,28 @@ def marginal_block() -> bool:
                  and exact.poly_eval(strengthened, RISK_LEFT) > 0)
     right_ends = (exact.poly_eval(contradiction, RISK_RIGHT) > 0
                   and exact.poly_eval(contradiction, FEASIBLE_RIGHT) > 0)
-    ok = right_roots == 0 and left_roots == 0 and left_ends and right_ends
+    # The contradiction polynomial only handles a <= FEASIBLE_RIGHT.  The
+    # marginal feasibility reduction excludes every larger a only after
+    # checking D(FEASIBLE_RIGHT) > gamma.  Its rational expression also
+    # requires the cleared denominator 1-(2-gamma)a (and hence ``common``) to
+    # be positive.  Keep these premises in the executable PASS gate.
+    denominator = exact.linear(1, -(2 - GAMMA))
+    denominator_right = exact.poly_eval(denominator, FEASIBLE_RIGHT)
+    common_right = exact.poly_eval(common, FEASIBLE_RIGHT)
+    deficit_margin_num = exact.poly_eval(deficit_minus_gamma, FEASIBLE_RIGHT)
+    feasibility_ok = (denominator_right > 0 and common_right > 0
+                      and deficit_margin_num > 0)
+    ok = (right_roots == 0 and left_roots == 0 and left_ends and right_ends
+          and feasibility_ok)
+    deficit_margin = (deficit_margin_num / common_right
+                      if common_right != 0 else None)
+    deficit_detail = (f"{float(deficit_margin):+.4g}"
+                      if deficit_margin is not None else "undefined")
     line("marginal cut (outside risk)", "PASS" if ok else "OPEN",
          f"safe on [0,{RISK_LEFT}] u [{RISK_RIGHT},{FEASIBLE_RIGHT}], "
-         f"roots={left_roots},{right_roots}")
+         f"roots={left_roots},{right_roots}; "
+         f"exact denom(right)={float(denominator_right):+.4g}; "
+         f"exact D(right)-gamma={deficit_detail}")
     line("  -> marginal RISK interval", "INFO",
          f"[{RISK_LEFT},{RISK_RIGHT}] must be covered by support cuts below")
     return ok
@@ -176,9 +199,9 @@ def support_block() -> bool:
     one_minus_a = exact.linear(1, -1)
     a_lo, a_q = q_validity_bracket()
     line("support domain q>1", "OPEN",
-         f"valid on [{a_q}~{float(a_q):.4f}, {RISK_RIGHT}]; band "
-         f"[{RISK_LEFT}, {a_lo}] is UNCOVERED (q<1); crossing in "
-         f"({a_lo}, {a_q})")
+         f"valid on [{a_q}~{float(a_q):.4f}, {RISK_RIGHT}]; "
+         f"[{RISK_LEFT}, {a_q}) is UNCOVERED (q<1 through {a_lo}; "
+         f"crossing bracket ({a_lo}, {a_q}) untested)")
     all_ok = False  # the uncovered band alone leaves the marginal cut open
     for zero_count in range(1, N - 1):
         support_size = N - zero_count
@@ -223,7 +246,7 @@ def support_block() -> bool:
             line(tag, "OPEN",
                  f"exact witness gap({witness[0]})={float(witness[1]):+.3g} < 0")
         else:
-            line(tag, "OPEN",
+            line(tag, "INCONCLUSIVE",
                  f"Bernstein-min={float(bmin):+.4g} (no exact witness; inconclusive)")
     return all_ok
 
@@ -297,7 +320,7 @@ def proper_block() -> bool:
                 line(f"proper cut (u,v,k)=({u},{v},{k})", "OPEN",
                      f"exact witness K({witness[0]})={float(witness[1]):+.3g} < 0{note}")
             else:
-                line(f"proper cut (u,v,k)=({u},{v},{k})", "OPEN",
+                line(f"proper cut (u,v,k)=({u},{v},{k})", "INCONCLUSIVE",
                      f"K Bernstein-min={float(k_min):+.3g} (no exact witness; "
                      f"Bernstein certificate inconclusive){note}")
     return all_ok
@@ -306,7 +329,8 @@ def proper_block() -> bool:
 def main() -> None:
     print(f"Dittert n=6 boundary-cut scoreboard   gamma_6={GAMMA} "
           f"~ {float(GAMMA):.10g}")
-    print("(exact rational decisions; OPEN = the n=8 bound fails at n=6)\n")
+    print("(exact rational decisions; OPEN has an exact negative witness; "
+          "?? means certificate inconclusive)\n")
     results = {
         "two-zero (symmetric face)": two_zero_block(),
         "marginal cut": marginal_block(),
