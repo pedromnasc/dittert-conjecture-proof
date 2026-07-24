@@ -388,8 +388,10 @@ def main() -> None:
         parser.error("iteration, ray, and checkpoint counts must be positive")
     if args.kkt_sos_rays_per_block > base.NV:
         parser.error("too many quadratic-SOS KKT rays requested per block")
-    if args.hessian_rays > base.NV:
-        parser.error("too many support-tangent Hessian rays requested")
+    if args.hessian_rays >= base.NV:
+        parser.error(
+            f"at most {base.NV - 1} support-tangent Hessian rays may be requested"
+        )
 
     setup_start = time.perf_counter()
     base.verify_ranking()

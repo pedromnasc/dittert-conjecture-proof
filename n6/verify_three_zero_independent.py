@@ -170,7 +170,8 @@ def integral_gram(factor: np.ndarray) -> np.ndarray:
     bound = maximum * maximum * factor.shape[1]
     if bound > np.iinfo(np.int64).max:
         return factor.astype(object) @ factor.astype(object).T
-    return factor @ factor.T
+    factor64 = factor.astype(np.int64, copy=False)
+    return factor64 @ factor64.T
 
 
 def sha256(path: Path) -> str:
