@@ -11,6 +11,13 @@ The exact verifier scaffold, `verify_primary.py`, accepts only a rounded
 integer certificate whose reconstructed residual coefficients are all
 strictly positive.  No search result produced so far passes it.
 
+There are now two further rigorous ingredients. The fully face-symmetric
+two-zero slice is closed by `verify_symmetric_subcase.py`, and
+`SPECTRAL_STATIONARITY.md` proves that every non-doubly-stochastic stationary
+counterexample has normalized second singular value at least `319/324`. These
+results narrow the remaining problem but do not close the nonsymmetric or
+additional-zero cases.
+
 Two working fronts exist.  (1) The global 34-variable SOS/coefficient-domination
 line (`verify_primary.py` and the `search_*` cone programs) is **numerically
 hard at the tested degrees**: the face minimizer is an interior, irrational,
@@ -72,6 +79,94 @@ the following exact orbit counts:
 
 All coefficient maps in the search programs are constructed from these exact
 integer orbit tables.
+
+## Exact fully face-symmetric subcase
+
+On the full-stabilizer fixed slice, write
+
+```text
+s = h - 4q,                 g = (3-h-4q)/8,
+q >= 0,                     s >= 0, g >= 0.
+```
+
+The exact objective is
+
+```text
+Phi(h,q) = 2 h^2 ((3-h)/2)^4
+           - 24 g^2 (s^2 g^2 + 8 s q^2 g + 12 q^4).
+```
+
+`verify_symmetric_subcase.py` proves `Phi(h,q) < 643/324` throughout this
+triangle. It verifies the permanent by a direct 720-term expansion, closes all
+three boundary edges with exact Bernstein coefficients, and excludes every
+interior critical point using an exact resultant, Sturm counts, and rational
+interval evaluation of a linear subresultant. See `SYMMETRIC_SUBCASE.md`.
+
+This does not close the seven-parameter equalized family. It says that a
+remaining maximizer must break at least one full-face symmetry.
+
+## Spectral stationarity and degree-eight Jacobian modes
+
+At a support-stationary candidate, let `r,c` be the line sums and put
+
+```text
+Q = D_r^(-1/2) A D_c^(-1/2).
+```
+
+The exact identities in `SPECTRAL_STATIONARITY.md` imply that every
+non-doubly-stochastic counterexample satisfies
+
+```text
+sigma_2(Q) >= 319/324,
+Corr((r_i-1)/r_i, (c_j-1)/c_j) <= -319/324.
+```
+
+Thus the line deviations must occupy an almost perfectly anticorrelated,
+almost-decomposable mode. Constant full-group KKT sums discard this mode.
+
+The same calculation yields degree-seven row and column covariants. Pairing
+them with matching linear line deviations gives five transpose-even invariant
+degree-eight equality columns: diagonal and row-column cross pairings for the
+exceptional-difference and exceptional-versus-ordinary components, plus the
+diagonal pairing for the ordinary-standard component. The tempting ordinary
+row-column cross term is not invariant because ordinary rows and columns are
+permuted by independent `S4` factors; it must not be used in an orbit-reduced
+coefficient table.
+
+The corrected generator produces the complete degree-eight table:
+
+```text
+total degree-eight monomials = 95,548,245
+monomial orbits             = 94,414
+orbits containing an F edge = 13,259
+```
+
+Reproduce it without writing generated data into the repository:
+
+```bash
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+  n6/generate_degree8_jacobian_constraints.cpp \
+  -o /tmp/generate_degree8_jacobian_constraints
+/tmp/generate_degree8_jacobian_constraints \
+  /tmp/degree8_jacobian_constraints.csv
+python n6/audit_degree8_jacobian_n6.py \
+  /tmp/degree8_jacobian_constraints.csv
+python n6/search_degree8_jacobian_n6.py \
+  /tmp/degree8_jacobian_constraints.csv \
+  --report /tmp/degree8_jacobian_report.txt
+```
+
+The independent Python audit reconstructs the `64,296` hyperedges of `F` and
+spot-checks the target and all five Jacobian coefficients directly from the
+cellwise KKT polynomials, then verifies them on selected images in each
+monomial orbit.
+
+The equality-only LP is decisively negative: in the integer scaling used by
+the generator its optimal numerical normalized margin is approximately
+`-5141.39183673469`, or `-0.000340116883643159` after dividing by the target
+denominator. This is expected and is not a failure of the proposal. The useful
+next experiment is to add the five unrestricted columns to a genuine
+nonnegative/SOS cone for `S^2 G6`; that combined search has not yet been run.
 
 ## Certificate families tested
 

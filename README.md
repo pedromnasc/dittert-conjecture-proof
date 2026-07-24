@@ -39,12 +39,20 @@ Author: **Pedro Paulo Marques do Nascimento** (`pedromnasc`).
 | `n=11,12,13` | [PDF](n11-n13/dittert_n11_n13_exact_proof_2026-07-23.pdf) · [LaTeX](n11-n13/dittert_n11_n13_exact_proof_2026-07-23.tex) | [exact verifier and independent-audit guide](n11-n13/README.md) |
 | `n=14,15,16` | [PDF](n14-n16/dittert_n14_n16_proof_2026-07-23.pdf) · [LaTeX](n14-n16/dittert_n14_n16_proof_2026-07-23.tex) | [reproduction guide](n14-n16/README.md) · [source and citation notes](n14-n16/SOURCE_NOTES.md) |
 
+The unresolved `n=6` directory contains proof-search material rather than a
+full certificate. It now includes an [exactly closed symmetric
+subcase](n6/SYMMETRIC_SUBCASE.md), its [exact
+verifier](n6/verify_symmetric_subcase.py), and a [spectral stationarity
+obstruction](n6/SPECTRAL_STATIONARITY.md). The precise remaining gaps and
+negative search results are kept in [the strategy notes](n6/STRATEGY_NOTES.md).
+
 ## Reproduce the exact checks
 
 Python 3.10 or newer is sufficient for the standard-library verifiers. NumPy
-is used by two additional `n=4` checks, and SymPy is used by the independent
-Sturm audits for `n=11` through `16`. Exact dependency versions used in
-automated verification are recorded in `requirements-audit.txt`.
+is used by two additional `n=4` checks. SymPy is used by the closed `n=6`
+symmetric-subcase verifier and the independent Sturm audits for `n=11`
+through `16`. Exact dependency versions used in automated verification are
+recorded in `requirements-audit.txt`.
 
 ```bash
 git clone https://github.com/pedromnasc/dittert-conjecture-proof.git
@@ -64,6 +72,10 @@ python3 verify_literal_square_stdlib.py dittert_n4_exact_certificate.npz
 cd ../n5
 sha256sum -c SHA256SUMS
 python3 verify_primary.py dittert_n5_exact_certificate.npz
+
+# n=6: verify the closed symmetric subcase (not the full conjecture)
+cd ../n6
+python3 -I verify_symmetric_subcase.py
 
 # n=8: check integrity, run two independent exact verifiers, and test them
 cd ../n8
