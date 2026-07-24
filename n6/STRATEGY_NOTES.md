@@ -338,10 +338,14 @@ contain one of the inherited zeros (both, when `u>=2` and `v>=2`), and a single
 zero column can contain at most one (the two need distinct columns).  So only
 the zeros that cannot be absorbed are *guaranteed* to add new constraints;
 adding two free zeros unconditionally minimizes over a strictly smaller face and
-overstates the bound.  `combined_permanent_derisk_n6.py` now includes every
-inherited-zero placement in its candidate set; each negative verdict has a
-single numerical witness placement whose computed permanent falls below the
-sampled threshold (it is a witness, not the minimum over all placements).
+overstates the bound.  A support case also fixes the **exact** number `z` of
+zeros in the distinguished column, so an inherited zero in that column is
+admissible only when it coincides with one of the fixed `z` zeros; otherwise it
+belongs to a different support case.  `combined_permanent_derisk_n6.py` now
+includes every admissible inherited-zero placement in each candidate set; each
+negative verdict has a single numerical witness placement whose computed
+permanent falls below the sampled threshold (it is a witness, not the minimum
+over all placements).
 This is de-risking evidence, not an exact proof; the exact floor prevents the
 search from pretending to improve a bound below an already known rigorous
 value.  Result:
@@ -349,9 +353,9 @@ value.  Result:
 The columns below are: the sampled threshold, evaluated **only on the certified
 support domain** for support cuts (`[a_q, 3/50]`, see above); the rigorous floor
 `max(exact nu or M_z, 2/125)`; and the numerical verdict.  The candidate set
-contains every inherited-zero placement, but the search exits as soon as it
-finds one sub-threshold placement, so the reported value is not a minimum over
-all placements.
+contains every inherited-zero placement compatible with the selected cut case,
+but the search exits as soon as it finds one sub-threshold placement, so the
+reported value is not a minimum over all placements.
 
 | Open cut | `per(B)` needed | floor (exact) | verdict |
 | --- | ---: | ---: | --- |

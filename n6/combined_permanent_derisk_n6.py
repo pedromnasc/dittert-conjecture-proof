@@ -25,7 +25,10 @@ one (or, when ``u>=2`` and ``v>=2``, both) of the two independent zeros, and a
 single zero column can contain at most one of them (they need distinct
 columns).  So only the zeros that CANNOT be absorbed are guaranteed to add new
 constraints; adding two free zeros unconditionally minimizes over a strictly
-smaller face and overstates the bound.
+smaller face and overstates the bound.  In a support case, ``z`` is also the
+EXACT number of zeros in the distinguished column.  An inherited zero may lie
+there only when it coincides with one of those fixed ``z`` zeros; otherwise the
+placement belongs to a different support case.
 
 This is a NUMERICAL diagnostic (sampled thresholds and SLSQP permanent
 minimization with an analytic gradient), not a proof.  It never certifies a cut
@@ -147,18 +150,21 @@ INHERITED_PAIRS = [
 ]
 
 
-def combined_bound(fixed_zeros, need, floor: Fraction, starts=14):
+def combined_bound(
+    fixed_zeros, need, floor: Fraction, starts=14, inherited_pairs=None
+):
     """Numerically test the combined bound and return conservative evidence.
 
     ``floor`` is a RIGOROUS lower bound on the guaranteed minimum permanent (the
     max of the cut's own exact staircase value and 2/125).  ``need`` is only a
     sampled estimate of the continuous threshold.  Therefore ``floor >= need``
     is promising but cannot certify closure; return an inconclusive
-    sampled-floor comparison.  Otherwise search over every placement of the two
-    inherited independent zeros -- min permanent of ``fixed_zeros`` union those
-    two zeros -- and early-exit as soon as one numerical value drops below
-    ``need``.  The result is a SINGLE numerical witness, not the minimum over
-    placements and not an exact proof.  Candidates are ordered
+    sampled-floor comparison.  Otherwise search over the supplied placements of
+    the two inherited independent zeros (all placements by default) -- min
+    permanent of ``fixed_zeros`` union those two zeros -- and early-exit as soon
+    as one numerical value drops below ``need``.  The result is a SINGLE
+    numerical witness, not the minimum over placements and not an exact proof.
+    Candidates are ordered
     smallest-pattern-first so the strongest permanent-reducing placements,
     where any witness lives, are checked first.  If no placement drops below
     ``need``, return inconclusive: finite-start non-convex SLSQP supplies no
@@ -168,8 +174,9 @@ def combined_bound(fixed_zeros, need, floor: Fraction, starts=14):
     if float(floor) >= need:
         return None, "sampled-floor", float(floor)
     fixed = frozenset(fixed_zeros)
+    pairs = INHERITED_PAIRS if inherited_pairs is None else inherited_pairs
     candidates = sorted(
-        {fixed | {z1, z2} for z1, z2 in INHERITED_PAIRS},
+        {fixed | {z1, z2} for z1, z2 in pairs},
         key=lambda pat: (len(pat), -sum(_centrality(c) for c in pat - fixed)),
     )
     best = float("inf")
@@ -265,6 +272,22 @@ def support_threshold(z):
     return hi
 
 
+def support_inherited_pairs(column):
+    """Independent inherited-zero pairs compatible with an exact support case.
+
+    ``column`` is the fixed set of exactly ``z`` zeros in distinguished column
+    zero.  Any inherited zero in that column must coincide with a fixed zero;
+    admitting a new one would silently move the witness to a larger-z case.
+    """
+    fixed = frozenset(column)
+    if not fixed or any(j != 0 for _, j in fixed):
+        raise ValueError("support zeros must be a nonempty subset of column 0")
+    return [
+        pair for pair in INHERITED_PAIRS
+        if all(cell[1] != 0 or cell in fixed for cell in pair)
+    ]
+
+
 def support_report():
     print(f"\nSUPPORT CUTS  (sampled threshold on valid domain [{A_Q},3/50])")
     print(f"{'z':>3} {'need':>8} {'M_z':>8} {'value':>8} "
@@ -277,7 +300,9 @@ def support_report():
         # numeric permanent -- a numeric floor can overstate and falsely close.
         m_z = max(Fraction(2, 125),
                   g(N - z) * g(N - 1) / g(N - z - 1))
-        closes, kind, value = combined_bound(column, need, m_z)
+        admissible_pairs = support_inherited_pairs(column)
+        closes, kind, value = combined_bound(
+            column, need, m_z, inherited_pairs=admissible_pairs)
         print(f"{z:>3} {need:>8.5f} {float(m_z):>8.5f} {value:>8.5f} "
               f"{kind:>13} {_VERDICT[closes]:>10}")
 
