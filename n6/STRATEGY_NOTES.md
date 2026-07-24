@@ -12,15 +12,23 @@ integer certificate whose reconstructed residual coefficients are all
 strictly positive.  No search result produced so far passes it.
 
 Two working fronts exist.  (1) The global 34-variable SOS/coefficient-domination
-line (`verify_primary.py` and the `search_*` cone programs) is **structurally
-capped**: the face minimizer is an interior, irrational, near-degenerate point
-`x*` with `G6(x*) ~ 1.2e-8`, and a strictly-positive residual forces the SOS
-part to reproduce `G6` at `x*` to within `~1e-8`, i.e. the optimal Gram sits on
-the boundary of the PSD cone and cannot be rounded to a strictly-positive
-integer certificate.  Adding rays or degree does not change this.  (2) The
-**boundary-cut recursion** (the exact Li-scaling architecture that proves
-`n=8`) is the more promising line; `diagnose_cut_scoreboard_n6.py` maps exactly
-which cuts remain open (see the scoreboard section below).
+line (`verify_primary.py` and the `search_*` cone programs) is **numerically
+hard at the tested degrees**: the face minimizer is an interior, irrational,
+near-degenerate point `x*` with `G6(x*) ~ 1.2e-8`, so a strictly-positive
+residual forces the SOS part to reproduce `G6` at `x*` to within `~1e-8`.  The
+optimal Gram is then extremely close to the boundary of the PSD cone (nearly
+rank-deficient), which makes the *search* hard: the degree-six and degree-seven
+cones both plateaued at negative numerical margins.  This is **not** an
+impossibility result.  A `~1e-8` gap only needs correspondingly accurate
+rational rounding (the dyadic exponent may reach `2^-61`), a near-boundary Gram
+can still be written exactly as `factor^T factor` (automatically PSD), and
+higher-degree multipliers change the cone entirely, so no tested cone has been
+*proved* insufficient (cf. the degree-seven note below).  The claim here is only
+that this line has not produced a certificate and is numerically delicate, not
+that one cannot exist.  (2) The **boundary-cut recursion** (the exact Li-scaling
+architecture that proves `n=8`) is the more promising line;
+`diagnose_cut_scoreboard_n6.py` maps exactly which cuts remain open (see the
+scoreboard section below).
 
 ## Exact face reduction
 
@@ -326,8 +334,11 @@ contain one of the inherited zeros (both, when `u>=2` and `v>=2`), and a single
 zero column can contain at most one (the two need distinct columns).  So only
 the zeros that cannot be absorbed are *guaranteed* to add new constraints;
 adding two free zeros unconditionally minimizes over a strictly smaller face and
-overstates the bound.  `combined_permanent_derisk_n6.py` now computes the
-guaranteed bound over the worst placement.  Result:
+overstates the bound.  `combined_permanent_derisk_n6.py` now enumerates every
+inherited-zero placement; each open verdict is proved by a single witness
+placement whose min permanent falls below the threshold (it is a witness, not
+the minimum over all placements), guarded from below by the exact floor.
+Result:
 
 The columns below are: the threshold, evaluated **only on the valid support
 domain** for support cuts (`[a_q, 3/50]`, see above); the rigorous floor
@@ -347,7 +358,7 @@ of every inherited-zero placement (early-exit witness).
 **After correct absorption handling, no open cut closes via the combined
 bound.**  The earlier "closures" of `(1,2,3),(2,1,3)` and support `z=2` were
 artifacts of adding two guaranteed-outside zeros; with only the one
-non-absorbed zero the enumerated worst placement drops below threshold.  (The
+non-absorbed zero a witness placement drops below threshold.  (The
 floor must be the *exact* staircase value, not a numeric permanent minimum: a
 numeric `M_2 ~ 0.0167` from too-few SLSQP starts would falsely close `z=2`.)
 The `(1,2,3),(2,1,3)` corner cuts are the closest, short by only `~4e-4`.

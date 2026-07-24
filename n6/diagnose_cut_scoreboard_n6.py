@@ -63,6 +63,20 @@ def gamma_ext(m: int) -> Fraction:
     return Fraction(1) if m <= 1 else exact.gamma(m)
 
 
+def exact_negative_witness(poly, lo: Fraction, hi: Fraction, samples: int = 800):
+    """Return an exact rational point (x, poly(x)) with poly(x) < 0 found on a
+    grid of [lo, hi], or None.  An exact negative value is a rigorous witness
+    that the polynomial is negative somewhere -- unlike a Bernstein lower bound,
+    which only fails to certify positivity and need not be attained."""
+    best = None
+    for i in range(samples + 1):
+        x = lo + (hi - lo) * Fraction(i, samples)
+        value = exact.poly_eval(poly, x)
+        if value < 0 and (best is None or value < best[1]):
+            best = (x, value)
+    return best
+
+
 # --------------------------------------------------------------------------- #
 # 1. two independent zeroes: symmetric doubly stochastic face (EXACT, closed)
 # --------------------------------------------------------------------------- #
@@ -191,10 +205,19 @@ def support_block() -> bool:
                 gap, a_q + (RISK_RIGHT - a_q) * Fraction(i, splits),
                 a_q + (RISK_RIGHT - a_q) * Fraction(i + 1, splits))
         bmin = min(coeffs)
-        ok = bmin > 0
-        line(f"support cut z={zero_count} (M={case_bound}) on [a_q,{RISK_RIGHT}]",
-             "PASS" if ok else "OPEN",
-             f"Bernstein-min={float(bmin):+.4g}")
+        tag = f"support cut z={zero_count} (M={case_bound}) on [a_q,{RISK_RIGHT}]"
+        if bmin > 0:
+            line(tag, "PASS", f"Bernstein-min={float(bmin):+.4g}")
+            continue
+        # Bernstein failure alone does not prove the gap negative: exhibit an
+        # exact rational a* with gap(a*) < 0.
+        witness = exact_negative_witness(gap, a_q, RISK_RIGHT)
+        if witness is not None:
+            line(tag, "OPEN",
+                 f"exact witness gap({witness[0]})={float(witness[1]):+.3g} < 0")
+        else:
+            line(tag, "OPEN",
+                 f"Bernstein-min={float(bmin):+.4g} (no exact witness; inconclusive)")
     return all_ok
 
 
@@ -211,10 +234,18 @@ def subset_block() -> bool:
             exact.poly_scale(square, constant))
         quotient, remainder = exact.poly_divmod(difference, square)
         coeffs = exact.power_to_bernstein(quotient, -SUBSET_RADIUS, SUBSET_RADIUS)
-        ok = remainder == (0,) and min(coeffs) > 0
+        # Localization premise for the sharp K bound: R,C >= 1-gamma confine the
+        # subset deviation to (-1/4, 1/4) only if 1 - F_d(+-1/4) > gamma there,
+        # so that 1 - F_d(x) >= c_d x^2 actually applies (n=8 proof does the
+        # analogous endpoint check).  Without it the K bound has an unchecked
+        # premise, so it gates the subset PASS (and hence proper cut (1,1,4)).
+        localize = min(1 - exact.poly_eval(product, e) - GAMMA
+                       for e in (-SUBSET_RADIUS, SUBSET_RADIUS))
+        ok = remainder == (0,) and min(coeffs) > 0 and localize > 0
         all_ok &= ok
         line(f"subset-deficit d={d} (c={constant})", "PASS" if ok else "OPEN",
-             f"Bernstein-min={float(min(coeffs)):+.4g}")
+             f"Bernstein-min={float(min(coeffs)):+.4g}  "
+             f"localize(1-F_d(±1/4)-gamma)={float(localize):+.4g}")
     return all_ok
 
 
@@ -244,12 +275,24 @@ def proper_block() -> bool:
                 coeffs += exact.power_to_bernstein(
                     K, s_max * Fraction(i, splits), s_max * Fraction(i + 1, splits))
             k_min = min(coeffs)
-            ok = eta > 0 or k_min > 0
-            all_ok &= ok
-            verdict = "PASS" if ok else "OPEN"
             note = "" if perm_bound == nu else f"  [uses per(B)>=2/125>{float(nu):.5f}]"
-            line(f"proper cut (u,v,k)=({u},{v},{k})", verdict,
-                 f"eta={float(eta):+.3g}  sharp-K-min={float(k_min):+.3g}{note}")
+            if eta > 0 or k_min > 0:
+                # PASS: eta>0 is an exact inequality; k_min>0 (Bernstein lower
+                # bound) rigorously certifies K > 0 on [0, s_max].
+                line(f"proper cut (u,v,k)=({u},{v},{k})", "PASS",
+                     f"eta={float(eta):+.3g}  K Bernstein-min={float(k_min):+.3g}{note}")
+                continue
+            # Bernstein failed to certify positivity; that alone does NOT prove
+            # the bound fails.  Exhibit an exact rational s* with K(s*) < 0.
+            witness = exact_negative_witness(K, Fraction(0), s_max)
+            all_ok = False
+            if witness is not None:
+                line(f"proper cut (u,v,k)=({u},{v},{k})", "OPEN",
+                     f"exact witness K({witness[0]})={float(witness[1]):+.3g} < 0{note}")
+            else:
+                line(f"proper cut (u,v,k)=({u},{v},{k})", "OPEN",
+                     f"K Bernstein-min={float(k_min):+.3g} (no exact witness; "
+                     f"Bernstein certificate inconclusive){note}")
     return all_ok
 
 

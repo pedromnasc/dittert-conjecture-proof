@@ -8,9 +8,14 @@ cuts).  But the dominated doubly stochastic ``B`` always inherits the two
 independent zeros of ``A``.  This program measures, for each OPEN n=6 cut,
 
   * threshold   : the ``per(B)`` lower bound that would just close the cut, and
-  * guaranteed  : the minimum permanent that is *guaranteed* for every
-                  admissible B, i.e. over the WORST placement of the inherited
-                  zeros relative to the cut's own zeros.
+  * a verdict    : whether the guaranteed minimum permanent -- the minimum over
+                  every placement of the inherited zeros -- can reach it.
+
+Because every cut turns out OPEN, the program proves each verdict by exhibiting
+a single WITNESS placement whose min permanent is below the threshold (early
+exit); that reported value is one witness, NOT the minimum over all placements,
+so transpose-equivalent cuts may report different witnesses.  A rigorous FLOOR
+(the exact staircase value or 2/125) guards against a false close.
 
 The worst-placement caveat is essential.  A ``u x v`` block can already contain
 one (or, when ``u>=2`` and ``v>=2``, both) of the two independent zeros, and a
@@ -140,23 +145,24 @@ INHERITED_PAIRS = [
 ]
 
 
-def guaranteed(fixed_zeros, need, floor, starts=14):
-    """Minimum permanent guaranteed for every admissible B: the min, over every
-    placement of the two inherited independent zeros, of the min permanent of
-    ``fixed_zeros`` (block/column) union those two zeros.
+def combined_bound(fixed_zeros, need, floor, starts=14):
+    """Decide whether the combined bound can close a cut, and return evidence.
 
-    ``floor`` is a RIGOROUS lower bound (max of the cut's own exact staircase
-    value and 2/125); if it already reaches ``need`` the cut closes with no
-    search.  Otherwise we enumerate all placements and early-exit as soon as one
-    drops below ``need`` (a witness that the cut is OPEN).  Candidate patterns
-    are ordered by size then centrality, so the strongest (permanent-reducing,
-    most-absorbed) placements -- where any witness lives -- are checked first.
-    Returns (closes, value)."""
+    ``floor`` is a RIGOROUS lower bound on the guaranteed minimum permanent (the
+    max of the cut's own exact staircase value and 2/125).  If ``floor >= need``
+    the cut closes and we return ("floor", floor).  Otherwise we search over
+    every placement of the two inherited independent zeros -- min permanent of
+    ``fixed_zeros`` union those two zeros -- and early-exit as soon as one drops
+    below ``need``, returning ("witness", value): a SINGLE placement below the
+    threshold, which is proof the cut stays OPEN (it is not the minimum over all
+    placements).  Candidates are ordered smallest-pattern-first so the strongest
+    permanent-reducing placements, where any witness lives, are checked first.
+    If none drops below ``need`` we return ("min", best) -- the true minimum over
+    all placements (only reached when the cut would close, which does not happen
+    here)."""
     if floor >= need:
-        return True, floor
+        return True, "floor", floor
     fixed = frozenset(fixed_zeros)
-    # rank each placement by (new zeros added, then centrality): the worst
-    # placements add the fewest zeros (one absorbed) and sit centrally.
     candidates = sorted(
         {fixed | {z1, z2} for z1, z2 in INHERITED_PAIRS},
         key=lambda pat: (len(pat), -sum(_centrality(c) for c in pat - fixed)),
@@ -168,14 +174,15 @@ def guaranteed(fixed_zeros, need, floor, starts=14):
             continue
         best = min(best, p)
         if best < need:                        # witness: the cut stays OPEN
-            return False, best
-    return True, best
+            return False, "witness", best
+    return True, "min", best
 
 
 def proper_report():
     print("PROPER CUTS  (sharp bound K(s)=nu(1-s/k)^6 - gamma + c_uv s^2 > 0)")
-    print("guaranteed per(B) = worst over all placements of the inherited zeros")
-    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'guar.':>8} {'closes':>7}")
+    print("open verdicts are proved by a single witness placement below 'need';")
+    print("that value is a witness (per(B) of one placement), not the minimum.")
+    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'value':>8} {'kind':>8} {'closes':>7}")
     for u in range(1, N):
         for v in range(1, N - u):
             k = N - u - v
@@ -184,9 +191,9 @@ def proper_report():
             need = proper_threshold(u, v, k)
             brows, bcols = range(N - u, N), range(N - v, N)
             block = frozenset((i, j) for i in brows for j in bcols)
-            closes, guar = guaranteed(block, need, max(nu, L_FLOAT))
-            print(f"{f'({u},{v},{k})':>9} {nu:>8.5f} {need:>8.5f} {guar:>8.5f} "
-                  f"{str(closes):>7}")
+            closes, kind, value = combined_bound(block, need, max(nu, L_FLOAT))
+            print(f"{f'({u},{v},{k})':>9} {nu:>8.5f} {need:>8.5f} {value:>8.5f} "
+                  f"{kind:>8} {str(closes):>7}")
 
 
 # --------------------------------------------------------------------------- #
@@ -250,7 +257,7 @@ def support_threshold(z):
 
 def support_report():
     print(f"\nSUPPORT CUTS  (threshold on valid domain [{A_Q},3/50])")
-    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'guar.':>8} {'closes':>7}")
+    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'value':>8} {'kind':>8} {'closes':>7}")
     g = lambda m: exact.gamma(m) if m > 1 else 1  # noqa: E731
     for z in (1, 2):
         need = support_threshold(z)
@@ -259,8 +266,9 @@ def support_report():
         # numeric permanent -- a numeric floor can overstate and falsely close.
         m_z = float(max(Fraction(2, 125),
                         g(N - z) * g(N - 1) / g(N - z - 1)))
-        closes, guar = guaranteed(column, need, m_z)
-        print(f"{z:>3} {need:>8.5f} {m_z:>8.5f} {guar:>8.5f} {str(closes):>7}")
+        closes, kind, value = combined_bound(column, need, m_z)
+        print(f"{z:>3} {need:>8.5f} {m_z:>8.5f} {value:>8.5f} {kind:>8} "
+              f"{str(closes):>7}")
 
 
 def main():
