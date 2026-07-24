@@ -11,6 +11,25 @@ The exact verifier scaffold, `verify_primary.py`, accepts only a rounded
 integer certificate whose reconstructed residual coefficients are all
 strictly positive.  No search result produced so far passes it.
 
+Two working fronts exist.  (1) The global 34-variable SOS/coefficient-domination
+line (`verify_primary.py` and the `search_*` cone programs) is **numerically
+hard at the tested degrees**: the face minimizer is an interior, irrational,
+near-degenerate point `x*` with `G6(x*) ~ 1.2e-8`, so a strictly-positive
+residual forces the SOS part to reproduce `G6` at `x*` to within `~1e-8`.  The
+optimal Gram is then extremely close to the boundary of the PSD cone (nearly
+rank-deficient), which makes the *search* hard: the degree-six and degree-seven
+cones both plateaued at negative numerical margins.  This is **not** an
+impossibility result.  A `~1e-8` gap only needs correspondingly accurate
+rational rounding (the dyadic exponent may reach `2^-61`), a near-boundary Gram
+can still be written exactly as `factor^T factor` (automatically PSD), and
+higher-degree multipliers change the cone entirely, so no tested cone has been
+*proved* insufficient (cf. the degree-seven note below).  The claim here is only
+that this line has not produced a certificate and is numerically delicate, not
+that one cannot exist.  (2) The **boundary-cut recursion** (the exact Li-scaling
+architecture that proves `n=8`) is the more promising line;
+`diagnose_cut_scoreboard_n6.py` maps exactly which cuts remain open (see the
+scoreboard section below).
+
 ## Exact face reduction
 
 The same published structural reduction used in the `n=5` proof reduces a
@@ -255,6 +274,160 @@ The first-variation inequality contains more information than the basic Li
 estimate, but after replacing its error by `2 delta` neither resulting scalar
 upper bound dominates the other for every `lambda`.  Both bounds must be
 retained.
+
+## Exact boundary-cut scoreboard (`diagnose_cut_scoreboard_n6.py`)
+
+The audited `n=8` proof excludes every boundary maximizer by classifying the
+maximal Li scaling into whole, marginal, and proper tight cuts and killing each
+with an exact univariate inequality.  `diagnose_cut_scoreboard_n6.py` runs that
+same classification for `n=6` in exact rational arithmetic and reports the
+margin of every cut.  Current state:
+
+| Cut | Status | Exact margin |
+| --- | --- | --- |
+| two-zero permanent gap (symmetric face) | closed | `L-gamma = 23/40500` |
+| marginal cut outside risk `[1/125, 3/50]` | closed | Sturm, 0 roots; exact denominator `>0` and `D(11/100)>gamma` |
+| subset-deficit constants `c_d` | closed | Bernstein `> 0` |
+| support-cut validity band `q>1` | **open** | valid on `[153/10000, 3/50]`; `[1/125, 153/10000)` UNCOVERED (`q<1` through `19/1250`, then an untested crossing bracket) |
+| support cut `z=1` on `[a_q, 3/50]` | **open** | exact witness `gap(153/10000) < 0` |
+| support cut `z=2` on `[a_q, 3/50]` | **open** | exact witness `gap(a*) < 0` |
+| support cuts `z=3,4` on `[a_q, 3/50]` | closed | Bernstein `> 0` |
+| proper cut `(1,1,4)` | **closed** | via `per(B)>=2/125`; sharp-`K`-min `+1.17e-5` |
+| proper cuts `(u,v,k)`, other 9 | **open** | sharp-`K`-min `-3.7e-4` .. `-3.8e-3` |
+
+The support-cut caveat is a correctness fix flagged in review: the
+large-column derivation requires `q(a) > 1` (that is what caps every
+non-distinguished row sum below one and makes `U_z` a valid product upper
+bound).  For `n=6`, `q(1/125)-1 = -0.00745 < 0`; the `q=1` crossing is at
+`a* ~ 0.0152930`, bracketed exactly by `q<1` on `[1/125, 19/1250]` and `q>1` on
+`[153/10000, 3/50]`.  So the support argument is certified only on
+`[153/10000, 3/50]`.  The full band `[1/125, 153/10000)` is **uncovered by the
+current exact checks**: `q<1` makes the support argument invalid through
+`19/1250`, while the small rounding bracket `(19/1250, 153/10000)` contains the
+algebraic crossing but is simply untested.  This is a real gap in the marginal
+case beyond the `z=1,2` failures.  (`z=1,2` fail on the certified valid domain
+too, shown by exact negative witnesses; `z=3,4` pass there.)
+
+Two `n=8` bounds were tested on the proper cuts and both fail at `n=6`:
+
+- the crude `eta = nu - gamma - n^3 nu^2 / (4 k^2 (1-gamma))` (which `verify_n8`
+  only needs for `k>=2`); and
+- the sharp `K(s) = nu (1 - s/k)^n - gamma + c_{u,v} s^2`, generalized from the
+  `n=8` `k=1` special cut using the cut identity `lambda >= 1 - s/k` (so
+  `P >= nu (1 - s/k)^n`, which is *stronger* for `k>=2`).
+
+The sharp bound is a two-sided squeeze `c_{u,v} s^2 <= delta <= gamma - nu
+(1-s/k)^n` that stays consistent by a small margin near small-to-moderate `s`.
+The marginal-style first-variation refinement (upper bound `delta` via
+`(n lambda - k) P >= (n-k) lambda^n nu - 2 delta`) gives **no** improvement: a
+numeric `(s, lambda)` scan shows the worst point sits at `lambda` near `1`
+(for `k>=2`) or `lambda = 1 - s` (for `k=1`), where that refinement is vacuous.
+Even the theoretically optimal near-zero subset constants
+`c_d = (1/d + 1/(n-d))/2` cannot cover the worst `k=1` cuts (they would need
+`c_{u,v}` roughly doubled).
+
+### The shared improvement lever (measured)
+
+Both open families under-use one fact: the dominated doubly stochastic `B`
+always inherits the two independent zeros of `A`, yet the open permanent bounds
+`M_z` (support) and `nu` (proper) are computed from the cut's own zero block
+alone.  A **combined minimum-permanent bound** — cut zero block *plus* the
+inherited zeros — could raise the open margins.  But it must respect
+**absorption** (correctness fix flagged in review): a `u x v` block can already
+contain one of the inherited zeros (both, when `u>=2` and `v>=2`), and a single
+zero column can contain at most one (the two need distinct columns).  So only
+the zeros that cannot be absorbed are *guaranteed* to add new constraints;
+adding two free zeros unconditionally minimizes over a strictly smaller face and
+overstates the bound.  A support case also fixes the **exact** number `z` of
+zeros in the distinguished column, so an inherited zero in that column is
+admissible only when it coincides with one of the fixed `z` zeros; otherwise it
+belongs to a different support case.  `combined_permanent_derisk_n6.py` now
+includes every admissible inherited-zero placement in each candidate set; each
+negative verdict has a single numerical witness placement whose computed
+permanent falls below the sampled threshold (it is a witness, not the minimum
+over all placements).
+This is de-risking evidence, not an exact proof; the exact floor prevents the
+search from pretending to improve a bound below an already known rigorous
+value.  Result:
+
+The columns below are: the sampled threshold, evaluated **only on the certified
+support domain** for support cuts (`[a_q, 3/50]`, see above); the rigorous floor
+`max(exact nu or M_z, 2/125)`; and the numerical verdict.  The candidate set
+contains every inherited-zero placement compatible with the selected cut case,
+but the search exits as soon as it finds one sub-threshold placement, so the
+reported value is not a minimum over all placements.
+
+| Open cut | `per(B)` needed | floor (exact) | verdict |
+| --- | ---: | ---: | --- |
+| proper `(1,2,3)`, `(2,1,3)` | `0.01662` | `nu = 0.01620` | no |
+| proper `(1,3,2)`, `(3,1,2)` | `0.01836` | `nu = 0.01707` | no |
+| proper `(1,4,1)`, `(4,1,1)` | `0.02901` | `nu = 0.01920` | no |
+| proper `(2,2,2)` | `0.01872` | `nu = 0.01758` | no |
+| proper `(2,3,1)`, `(3,2,1)` | `0.03337` | `nu = 0.02083` | no |
+| support `z=1` | `0.01651` | `2/125 = 0.01600` | no |
+| support `z=2` | `0.01660` | `M_2 = 81/5000 = 0.01620` | no |
+
+**After correct absorption handling, the numerical diagnostic finds no open
+cut that the combined bound closes.**  The earlier reported "closures" of
+`(1,2,3),(2,1,3)` and support `z=2` were
+artifacts of adding two guaranteed-outside zeros; with only the one
+non-absorbed zero a witness placement drops below threshold.  (The
+floor must be the *exact* staircase value, not a numeric permanent minimum: a
+numeric `M_2 ~ 0.0167` from too-few SLSQP starts would falsely close `z=2`.)
+The `(1,2,3),(2,1,3)` corner cuts are the closest, short by only `~4e-4`.
+
+**The one rigorous closure** stands independently: `B` lies on the two-zero
+face, so `per(B) >= max(nu, 2/125)`, and for `(1,1,4)` the block barycenter
+`nu = 0.01573` is *below* `2/125 = 0.016`.  With `per(B) >= 2/125` the sharp
+bound `K(s)` has exact Bernstein-min `+1.17e-5 > 0` on `[0, s_max]` (checked in
+`diagnose_cut_scoreboard_n6.py`, which now applies `max(nu, 2/125)`).  This uses
+only the two inherited zeros, so absorption does not affect it.  It drops the
+open proper cuts from ten to nine.  A 3-independent-zero reduction is
+**unnecessary** — `(1,1,4)` is the only single-cell-block cut and it is already
+closed by the two-zero bound; every other open cut has `nu > 2/125` and gains
+nothing from it.
+
+### Remaining frontier
+
+Nine proper cuts remain open — `(1,2,3),(2,1,3)` (`k=3`); `(1,3,2),(3,1,2),
+(2,2,2)` (`k=2`); `(1,4,1),(4,1,1),(2,3,1),(3,2,1)` (`k=1`) — plus the marginal
+risk band, which now has both the failing support cuts `z=1,2` and the full
+uncovered exact-check interval `[1/125, 153/10000)` (the initial portion has
+`q<1`; the crossing bracket is untested).  None of these is closed by the
+combined-bound diagnostic; each needs a sharper argument:
+
+- **The two `k=3` corner cuts `(1,2,3),(2,1,3)` are the closest** (short by
+  `~4e-4`).  The combined-permanent lever looks unpromising here — the
+  diagnostic produces an *approximately* feasible `1x2`-block-plus-one-zero
+  SLSQP matrix with permanent `~0.01654`, below the *sampled* closing threshold
+  `~0.01662`.  This is **numerical evidence** only, not a proof: the point is
+  not exactly doubly stochastic and the threshold is sampled at finitely many
+  `s`, so it does not establish that the true face infimum lies below the true
+  threshold or that no exact reduction of that face can work.  Ruling the route
+  out rigorously would require an exact rational witness matrix and an exact
+  continuous threshold.  The evidence still suggests the more promising line is
+  to *add constraints the maximizer satisfies beyond its zero pattern* — a
+  deficit bound stronger than `c_{u,v} s^2`, or support-stationarity conditions.
+  Worth trying first since the gap is smallest.
+- **Fold the `k=1` cuts into the marginal large-line argument.**  A `k=1`
+  proper cut has `u+v = n-1`, the maximal proper zero block, so `B` is one step
+  from decomposable and `A` carries a distinguished large line.  The marginal
+  large-column bound (`U_z`, `R_{0,z}`, `G_z`) is far sharper than the crude
+  `K(s)`; route the `k=1` cuts through it.
+- **Strengthen the deficit lower bound** beyond `delta >= c_{u,v} s^2` for the
+  `k=2` cuts (a linear-in-`s` term, or a cut-specific Pinsker bound keeping more
+  than the quadratic).
+- **Cover `[1/125, 153/10000]`** in the marginal case.  The large-column
+  argument is invalid where `q<1`, and its present exact certificate starts only
+  at `153/10000`; this needs either a stronger first-variation marginal bound
+  pushing the safe interval past the `q=1` crossing `~0.0153`, tighter exact
+  localization around that crossing, or a dedicated small-`a` argument.
+
+Each closing step still needs an *exact* reduction (Sturm/Bernstein, in the
+style of `two_zero_permanent_polynomial`) before it counts; the de-risk tool
+only says which are worth deriving.  Even so this route is far more tractable
+than the 34-variable global SOS: each cut is one low-dimensional permanent
+minimization plus an exact univariate check.
 
 ## Numerical geometry of the hard face
 
