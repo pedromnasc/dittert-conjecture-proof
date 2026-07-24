@@ -140,13 +140,16 @@ def marginal_block() -> bool:
 # q(1/125)-1 < 0, so q > 1 holds only on a strict sub-interval [a_q, 3/50];
 # the remaining band [1/125, a_q] is NOT covered by this argument.
 # --------------------------------------------------------------------------- #
-def q_validity_left() -> Fraction:
-    """Rational a_q >= the root of q-1 in the risk band, with q>1 to its right."""
+def q_validity_bracket() -> tuple[Fraction, Fraction]:
+    """Tight rational bracket (a_lo, a_hi) around the single q=1 crossing:
+    q<1 certified on [1/125, a_lo] (support argument invalid there) and q>1
+    certified on [a_hi, 3/50] (support argument valid there).  The crossing lies
+    in the small open interval (a_lo, a_hi)."""
     _, _, _, e_power, q_numerator = exact.support_base_polynomials(N)
     q_minus_one = exact.poly_sub(q_numerator, e_power)
-    require = exact.sturm_root_count(q_minus_one, RISK_LEFT, RISK_RIGHT)
-    if require != 1:
-        raise AssertionError(f"expected one q=1 crossing, found {require}")
+    crossings = exact.sturm_root_count(q_minus_one, RISK_LEFT, RISK_RIGHT)
+    if crossings != 1:
+        raise AssertionError(f"expected one q=1 crossing, found {crossings}")
     lo, hi = RISK_LEFT, RISK_RIGHT
     for _ in range(80):
         mid = (lo + hi) / 2
@@ -154,24 +157,28 @@ def q_validity_left() -> Fraction:
             hi = mid
         else:
             lo = mid
-    # clean rational upper bound on the root: smallest k/2000 that is >= hi
-    scale = 2000
-    a_q = Fraction(-(-(hi * scale).numerator // (hi * scale).denominator), scale)
-    # a_q must have q>1 and no further crossing up to RISK_RIGHT
-    if not (a_q >= hi and exact.poly_eval(q_minus_one, a_q) > 0
-            and exact.sturm_root_count(q_minus_one, a_q, RISK_RIGHT) == 0):
+    scale = 10_000
+    a_lo = Fraction((lo * scale).numerator // (lo * scale).denominator, scale)
+    a_hi = Fraction(-(-(hi * scale).numerator // (hi * scale).denominator), scale)
+    # q<1 (poly<0) on [1/125, a_lo]; q>1 (poly>0) on [a_hi, 3/50].
+    if not (a_lo <= lo and exact.poly_eval(q_minus_one, a_lo) < 0
+            and exact.sturm_root_count(q_minus_one, RISK_LEFT, a_lo) == 0):
+        raise AssertionError("failed to certify the q<1 sub-interval")
+    if not (a_hi >= hi and exact.poly_eval(q_minus_one, a_hi) > 0
+            and exact.sturm_root_count(q_minus_one, a_hi, RISK_RIGHT) == 0):
         raise AssertionError("failed to certify the q>1 sub-interval")
-    return a_q
+    return a_lo, a_hi
 
 
 def support_block() -> bool:
     e_value, h_numerator, t_value, e_power, q_numerator = (
         exact.support_base_polynomials(N))
     one_minus_a = exact.linear(1, -1)
-    a_q = q_validity_left()
+    a_lo, a_q = q_validity_bracket()
     line("support domain q>1", "OPEN",
-         f"valid only on [{a_q}~{float(a_q):.4f}, {RISK_RIGHT}]; "
-         f"band [{RISK_LEFT}, {a_q}] is UNCOVERED (q<1 there)")
+         f"valid on [{a_q}~{float(a_q):.4f}, {RISK_RIGHT}]; band "
+         f"[{RISK_LEFT}, {a_lo}] is UNCOVERED (q<1); crossing in "
+         f"({a_lo}, {a_q})")
     all_ok = False  # the uncovered band alone leaves the marginal cut open
     for zero_count in range(1, N - 1):
         support_size = N - zero_count

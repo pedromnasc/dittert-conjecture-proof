@@ -288,9 +288,9 @@ margin of every cut.  Current state:
 | two-zero permanent gap (symmetric face) | closed | `L-gamma = 23/40500` |
 | marginal cut outside risk `[1/125, 3/50]` | closed | Sturm, 0 roots |
 | subset-deficit constants `c_d` | closed | Bernstein `> 0` |
-| support-cut validity band `q>1` | **open** | valid only on `[31/2000, 3/50]`; `[1/125, 31/2000]` UNCOVERED |
-| support cut `z=1` on `[a_q, 3/50]` | **open** | Bernstein-min `-1.8e-4` |
-| support cut `z=2` on `[a_q, 3/50]` | **open** | Bernstein-min `-5.3e-4` |
+| support-cut validity band `q>1` | **open** | valid on `[153/10000, 3/50]`; `[1/125, 19/1250]` UNCOVERED (`q<1`); crossing in `(19/1250, 153/10000)` |
+| support cut `z=1` on `[a_q, 3/50]` | **open** | exact witness `gap(153/10000) < 0` |
+| support cut `z=2` on `[a_q, 3/50]` | **open** | exact witness `gap(a*) < 0` |
 | support cuts `z=3,4` on `[a_q, 3/50]` | closed | Bernstein `> 0` |
 | proper cut `(1,1,4)` | **closed** | via `per(B)>=2/125`; sharp-`K`-min `+1.17e-5` |
 | proper cuts `(u,v,k)`, other 9 | **open** | sharp-`K`-min `-3.7e-4` .. `-3.8e-3` |
@@ -298,11 +298,13 @@ margin of every cut.  Current state:
 The support-cut caveat is a correctness fix flagged in review: the
 large-column derivation requires `q(a) > 1` (that is what caps every
 non-distinguished row sum below one and makes `U_z` a valid product upper
-bound).  For `n=6`, `q(1/125)-1 = -0.00745 < 0`; `q` first exceeds `1` only at
-`a_q ~ 0.01529`.  So the support argument is valid only on `[a_q, 3/50]`, and
-the band `[1/125, a_q]` of the marginal risk interval is **uncovered by any
-current argument** — a real gap in the marginal case beyond the `z=1,2`
-failures.  (`z=1,2` fail on the valid domain too; `z=3,4` pass there.)
+bound).  For `n=6`, `q(1/125)-1 = -0.00745 < 0`; the `q=1` crossing is at
+`a* ~ 0.0152930`, bracketed exactly by `q<1` on `[1/125, 19/1250]` and `q>1` on
+`[153/10000, 3/50]`.  So the support argument is valid only on
+`[153/10000, 3/50]`, and the band `[1/125, 19/1250]` of the marginal risk
+interval is **uncovered by any current argument** — a real gap in the marginal
+case beyond the `z=1,2` failures.  (`z=1,2` fail on the valid domain too, shown
+by exact negative witnesses; `z=3,4` pass there.)
 
 Two `n=8` bounds were tested on the proper cuts and both fail at `n=6`:
 
@@ -379,7 +381,7 @@ nothing from it.
 Nine proper cuts remain open — `(1,2,3),(2,1,3)` (`k=3`); `(1,3,2),(3,1,2),
 (2,2,2)` (`k=2`); `(1,4,1),(4,1,1),(2,3,1),(3,2,1)` (`k=1`) — plus the marginal
 risk band, which now has both the failing support cuts `z=1,2` and the
-uncovered `q<1` sub-interval `[1/125, 31/2000]`.  None of these is closed by a
+uncovered `q<1` sub-interval `[1/125, 19/1250]`.  None of these is closed by a
 better `per(B)`; each needs a sharper argument:
 
 - **The two `k=3` corner cuts `(1,2,3),(2,1,3)` are the closest** (short by
@@ -394,10 +396,10 @@ better `per(B)`; each needs a sharper argument:
 - **Strengthen the deficit lower bound** beyond `delta >= c_{u,v} s^2` for the
   `k=2` cuts (a linear-in-`s` term, or a cut-specific Pinsker bound keeping more
   than the quadratic).
-- **Cover `[1/125, 31/2000]`** in the marginal case, where the large-column
+- **Cover `[1/125, 19/1250]`** in the marginal case, where the large-column
   argument is invalid (`q<1`): needs either a stronger first-variation marginal
-  bound pushing the safe interval past `31/2000`, or a dedicated small-`a`
-  argument.
+  bound pushing the safe interval past the `q=1` crossing `~0.0153`, or a
+  dedicated small-`a` argument.
 
 Each closing step still needs an *exact* reduction (Sturm/Bernstein, in the
 style of `two_zero_permanent_polynomial`) before it counts; the de-risk tool

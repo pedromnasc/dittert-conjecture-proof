@@ -157,9 +157,10 @@ def combined_bound(fixed_zeros, need, floor, starts=14):
     threshold, which is proof the cut stays OPEN (it is not the minimum over all
     placements).  Candidates are ordered smallest-pattern-first so the strongest
     permanent-reducing placements, where any witness lives, are checked first.
-    If none drops below ``need`` we return ("min", best) -- the true minimum over
-    all placements (only reached when the cut would close, which does not happen
-    here)."""
+    If no placement drops below ``need`` we return (None, "inconclusive", best):
+    this is a finite-start non-convex SLSQP search, so the absence of a witness
+    does NOT prove that every placement's true minimum exceeds ``need``.  Only
+    the exact-floor branch can certify a closure."""
     if floor >= need:
         return True, "floor", floor
     fixed = frozenset(fixed_zeros)
@@ -175,14 +176,19 @@ def combined_bound(fixed_zeros, need, floor, starts=14):
         best = min(best, p)
         if best < need:                        # witness: the cut stays OPEN
             return False, "witness", best
-    return True, "min", best
+    # Numerical search found no sub-threshold placement -- NOT a proof of
+    # closure (SLSQP is heuristic; best may even be +inf if nothing converged).
+    return None, "inconclusive", best
+
+
+_VERDICT = {True: "CLOSES", False: "open", None: "inconcl."}
 
 
 def proper_report():
     print("PROPER CUTS  (sharp bound K(s)=nu(1-s/k)^6 - gamma + c_uv s^2 > 0)")
     print("open verdicts are proved by a single witness placement below 'need';")
     print("that value is a witness (per(B) of one placement), not the minimum.")
-    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'value':>8} {'kind':>8} {'closes':>7}")
+    print(f"{'(u,v,k)':>9} {'nu':>8} {'need':>8} {'value':>8} {'kind':>10} {'verdict':>9}")
     for u in range(1, N):
         for v in range(1, N - u):
             k = N - u - v
@@ -193,7 +199,7 @@ def proper_report():
             block = frozenset((i, j) for i in brows for j in bcols)
             closes, kind, value = combined_bound(block, need, max(nu, L_FLOAT))
             print(f"{f'({u},{v},{k})':>9} {nu:>8.5f} {need:>8.5f} {value:>8.5f} "
-                  f"{kind:>8} {str(closes):>7}")
+                  f"{kind:>10} {_VERDICT[closes]:>9}")
 
 
 # --------------------------------------------------------------------------- #
@@ -229,7 +235,7 @@ def support_valid_left():
             hi = mid
         else:
             lo = mid
-    scale = 2000
+    scale = 10_000
     a_q = Fraction(-(-(hi * scale).numerator // (hi * scale).denominator), scale)
     if not (a_q >= hi and exact.poly_eval(q_minus_one, a_q) > 0
             and exact.sturm_root_count(q_minus_one, a_q, RISK_R) == 0):
@@ -257,7 +263,7 @@ def support_threshold(z):
 
 def support_report():
     print(f"\nSUPPORT CUTS  (threshold on valid domain [{A_Q},3/50])")
-    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'value':>8} {'kind':>8} {'closes':>7}")
+    print(f"{'z':>3} {'need':>8} {'M_z':>8} {'value':>8} {'kind':>10} {'verdict':>9}")
     g = lambda m: exact.gamma(m) if m > 1 else 1  # noqa: E731
     for z in (1, 2):
         need = support_threshold(z)
@@ -267,8 +273,8 @@ def support_report():
         m_z = float(max(Fraction(2, 125),
                         g(N - z) * g(N - 1) / g(N - z - 1)))
         closes, kind, value = combined_bound(column, need, m_z)
-        print(f"{z:>3} {need:>8.5f} {m_z:>8.5f} {value:>8.5f} {kind:>8} "
-              f"{str(closes):>7}")
+        print(f"{z:>3} {need:>8.5f} {m_z:>8.5f} {value:>8.5f} {kind:>10} "
+              f"{_VERDICT[closes]:>9}")
 
 
 def main():
