@@ -397,15 +397,18 @@ uncovered exact-check interval `[1/125, 153/10000)` (the initial portion has
 combined-bound diagnostic; each needs a sharper argument:
 
 - **The two `k=3` corner cuts `(1,2,3),(2,1,3)` are the closest** (short by
-  `~4e-4`), but a better `per(B)` on their own face cannot close them: the
-  diagnostic already exhibits an admissible `1x2`-block-plus-one-zero matrix
-  with permanent `~0.01654`, below the sampled closing threshold `~0.01662`, so
-  the infimum on that face is itself under the threshold and no exact reduction
-  of that face can supply a closing lower bound.  Closing these requires
-  *adding constraints the maximizer satisfies beyond its zero pattern* — a
-  deficit bound stronger than `c_{u,v} s^2`, or support-stationarity conditions
-  — not a sharper permanent bound.  Worth trying first since the gap is
-  smallest.
+  `~4e-4`).  The combined-permanent lever looks unpromising here — the
+  diagnostic produces an *approximately* feasible `1x2`-block-plus-one-zero
+  SLSQP matrix with permanent `~0.01654`, below the *sampled* closing threshold
+  `~0.01662`.  This is **numerical evidence** only, not a proof: the point is
+  not exactly doubly stochastic and the threshold is sampled at finitely many
+  `s`, so it does not establish that the true face infimum lies below the true
+  threshold or that no exact reduction of that face can work.  Ruling the route
+  out rigorously would require an exact rational witness matrix and an exact
+  continuous threshold.  The evidence still suggests the more promising line is
+  to *add constraints the maximizer satisfies beyond its zero pattern* — a
+  deficit bound stronger than `c_{u,v} s^2`, or support-stationarity conditions.
+  Worth trying first since the gap is smallest.
 - **Fold the `k=1` cuts into the marginal large-line argument.**  A `k=1`
   proper cut has `u+v = n-1`, the maximal proper zero block, so `B` is one step
   from decomposable and `A` carries a distinguished large line.  The marginal

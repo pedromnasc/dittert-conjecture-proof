@@ -331,12 +331,22 @@ def main() -> None:
           f"~ {float(GAMMA):.10g}")
     print("(exact rational decisions; OPEN has an exact negative witness; "
           "?? means certificate inconclusive)\n")
+    # Call every block (each prints its detail lines), then aggregate.  The
+    # marginal case is concluded only if BOTH the outside-risk check and the
+    # risk-band support cuts succeed; marginal_block() proves only the intervals
+    # outside the risk band and delegates the interior to support_block().  So
+    # the marginal case as a whole is closed only when both pass -- reporting the
+    # outside-risk check alone under CLOSED would misstate the unresolved case.
+    two_zero = two_zero_block()
+    marginal_outside = marginal_block()
+    support = support_block()
+    subset = subset_block()
+    proper = proper_block()
     results = {
-        "two-zero (symmetric face)": two_zero_block(),
-        "marginal cut": marginal_block(),
-        "support cuts": support_block(),
-        "subset constants": subset_block(),
-        "proper cuts": proper_block(),
+        "two-zero (symmetric face)": two_zero,
+        "marginal cut (incl. risk band)": marginal_outside and support,
+        "subset constants": subset,
+        "proper cuts": proper,
     }
     print()
     closed = [name for name, ok in results.items() if ok]
