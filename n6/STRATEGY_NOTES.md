@@ -164,9 +164,31 @@ monomial orbit.
 The equality-only LP is decisively negative: in the integer scaling used by
 the generator its optimal numerical normalized margin is approximately
 `-5141.39183673469`, or `-0.000340116883643159` after dividing by the target
-denominator. This is expected and is not a failure of the proposal. The useful
-next experiment is to add the five unrestricted columns to a genuine
-nonnegative/SOS cone for `S^2 G6`; that combined search has not yet been run.
+denominator. This is expected and is not a failure of the proposal.
+
+`search_degree8_jacobian_sos_n6.py` now performs the previously missing
+combined experiment. It lifts the 302-block degree-four-multiplier/linear-SOS
+cone by `S^2`, adds the five Jacobian columns with unrestricted weights, and
+uses persistent spectral column generation. The exact sparse lift has
+`1,472,561` nonzero entries. Before solving, the program checks on all `94,414`
+rows that it reproduces both the integer target and the `S^8` multinomial
+coefficients exactly.
+
+A bounded diagnostic reached master iteration 4. The best solved normalized
+margin was
+
+```text
+-30.7216290399724                         (integer target scaling)
+-2.03231830238264e-6                      (after division by 15116544)
+```
+
+This is much stronger than the equality-only value and the margin was still
+improving, but it is negative and therefore not a certificate. The last master
+still had 249 blocks with accepted negative-priced directions and minimum
+normalized reduced cost about `-5.62e-5`. IPM plus crossover, a cap on each ray
+batch, cached exact lifting, and pruning of old zero-weight rays make restarts
+practical. The remaining bottleneck is degeneracy in the `94,414`-row master;
+blindly adding hundreds of rays makes later solves disproportionately slow.
 
 ## Certificate families tested
 
@@ -560,8 +582,63 @@ first- or second-order conditions of a maximizer, not averaging alone.
 
 ## Best next proof search
 
-The most focused next route is a higher KKT/Jacobian certificate for the
-two-zero face.  At a constrained maximizer of the homogeneous degree-six form,
+The comparison with the exact `n=4` and `n=5` certificates changes the
+priority of the next search.  Those proofs use parity-matched orthant SOS
+hierarchies directly on the whole two-zero face:
+
+- for `n=4`, a pure quadratic SOS together with degree-two monomial
+  multipliers times linear SOS blocks;
+- for `n=5`, degree-one monomial multipliers times quadratic SOS blocks.
+
+The closest complete degree-six analogue is therefore
+
+```text
+G6 = m3^T Q0 m3
+     + sum_mu x^mu m2^T Q_mu m2
+     + sum_nu x^nu x^T R_nu x
+     + coefficient-positive residual,
+```
+
+after averaging each term over the face group.  Here `mu` runs over the 16
+degree-two multiplier orbits and `nu` over the 302 degree-four multiplier
+orbits.  Diagonal degree-two multipliers are redundant with the pure cubic
+block, but retaining them is harmless.  The three tiers have been tested
+separately, never in one converged master.  A negative result for any one tier
+is not a separating functional for their sum.
+
+A first combined column diagnostic used one projected degree-four seed ray per
+block, valid aggregate rays from the saved degree-two/quadratic search, and a
+valid aggregate cubic ray from the anchored search.  It then jointly priced
+the complete degree-four/linear, degree-two/quadratic, and pure-cubic cones.
+The numerical margins were
+
+```text
+columns     margin
+319         -0.000109113578689
+359         -0.000109068190888
+399         -0.000108804710638
+439         -0.000108082999257
+479         -0.000106703307010
+```
+
+All three dual slacks remained indefinite.  This proves neither feasibility
+nor infeasibility, but it establishes that the natural low-dimensional
+analogue is still materially unexhausted.  It also exposes the main
+engineering bottleneck: once the dual spreads over hundreds of coefficient
+orbits, reconstructing the sparse 7,140-by-7,140 cubic slack dominates each
+iteration.
+
+The immediate computational task is consequently a persistent **degree-six**
+master for all three tiers, with cached cubic row-to-slack contributions,
+global reduced-cost selection, duplicate rejection, pruning, and restartable
+checkpoints.  It should stop only after either a positive reconstructed margin
+or simultaneous PSD pricing of every tier at a negative margin.  The latter
+would be genuine numerical evidence that this complete degree-six cone is too
+small.
+
+The higher KKT/Jacobian certificate remains the next relaxation if the direct
+cone converges negatively.  At a constrained maximizer of the homogeneous
+degree-six form,
 
 ```text
 x_v * (S * partial_v F - 6 F) = 0
@@ -582,14 +659,24 @@ derivative inequalities; the optimizer assigned all three zero weight.  The
 coefficient map in the latter program was independently checked against a
 direct gradient evaluation to `2.8e-19`.
 
-Thus useful KKT information will require polynomial multipliers, equivalently
-the next Jacobian relaxation, rather than constant orbit sums.  This still
-targets only stationary supports and avoids forcing a very weak
-coefficient-positive certificate over the entire orthant.  The exact
+Thus useful KKT information requires polynomial multipliers, equivalently the
+next Jacobian relaxation, rather than constant orbit sums.  The first such
+combined relaxation has now been run as described above.  It improves the
+obstruction by roughly two orders of magnitude but does not yet make it
+positive.  Crucially, it lifts only the degree-four-multiplier/linear-SOS tier;
+it is computationally convenient but is weaker than lifting rays from the
+complete parity-matched degree-six cone.
+
+If the complete degree-six master remains negative, lift all of its generated
+rays by `S^2`, add the five audited Jacobian columns, and only then use row
+generation on the `94,414` degree-eight coefficient orbits.  The existing
+`13,259` orbits containing an `F` edge are a sensible initial row set, but row
+generation alone cannot supply the missing nonnegative directions.
+
+This route still targets only stationary supports and avoids forcing a very
+weak coefficient-positive certificate over the entire orthant. The exact
 univariate permanent gap above can then certify the symmetric stationary
-case.  A second computational option is to combine the full cubic-SOS and
-degree-two/quadratic-SOS cones in one persistent master; those cones have so
-far only been priced separately.
+case.
 
 If either route produces a positive numerical margin, the exact-certificate
 steps are already scaffolded:
@@ -613,6 +700,28 @@ For example, the stabilizer-reduced degree-six search is
 ```bash
 /tmp/dittert-n6-venv/bin/python n6/search_degree4_invariant_sos_n6.py \
   --eps 1e-6 --max-iters 3000 --output /tmp/n6_degree4.npz
+```
+
+After generating and auditing the degree-eight CSV as above, run the combined
+stationary search with that degree-six archive as its seed:
+
+```bash
+/tmp/dittert-n6-venv/bin/python n6/search_degree8_jacobian_sos_n6.py \
+  /tmp/degree8_jacobian_constraints.csv /tmp/n6_degree4.npz \
+  --lift-cache /tmp/n6_s2_lift.npz \
+  --checkpoint /tmp/n6_degree8_jacobian_sos.checkpoint.npz \
+  --output /tmp/n6_degree8_jacobian_sos.npz
+```
+
+Resume a bounded run with
+
+```bash
+/tmp/dittert-n6-venv/bin/python n6/search_degree8_jacobian_sos_n6.py \
+  /tmp/degree8_jacobian_constraints.csv /tmp/n6_degree4.npz \
+  --lift-cache /tmp/n6_s2_lift.npz \
+  --resume /tmp/n6_degree8_jacobian_sos.checkpoint.npz \
+  --checkpoint /tmp/n6_degree8_jacobian_sos.checkpoint.npz \
+  --output /tmp/n6_degree8_jacobian_sos.npz
 ```
 
 and the degree-seven continuation is
