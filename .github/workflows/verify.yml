@@ -63,6 +63,10 @@ jobs:
         working-directory: n5
         run: if python -O verify_primary.py; then exit 1; fi
 
+      - name: Verify the closed n=6 symmetric subcase
+        working-directory: n6
+        run: python -I verify_symmetric_subcase.py
+
       - name: Verify n=8 package integrity
         working-directory: n8
         run: sha256sum -c SHA256SUMS
