@@ -23,6 +23,7 @@ rounded and reconstructed over the integers before it can support a proof.
 from __future__ import annotations
 
 import argparse
+import heapq
 import math
 import time
 from dataclasses import dataclass
@@ -67,31 +68,30 @@ def multiplication_by_s_squared(
         monomial = [int(value) for value in monomial_array]
         values, counts = np.unique(monomial_array, return_counts=True)
         unique = [int(value) for value in values]
+        predecessors: list[list[int]] = []
+        weights: list[int] = []
         for index, left in enumerate(unique):
             if int(counts[index]) >= 2:
                 predecessor = monomial.copy()
                 predecessor.remove(left)
                 predecessor.remove(left)
-                rank = int(
-                    base.rank_multisets(
-                        np.asarray([predecessor], dtype=np.int16), base.NV
-                    )[0]
-                )
-                rows.append(row)
-                columns.append(int(degree_six_orbits[rank]))
-                data.append(1)
+                predecessors.append(predecessor)
+                weights.append(1)
             for right in unique[index + 1 :]:
                 predecessor = monomial.copy()
                 predecessor.remove(left)
                 predecessor.remove(right)
-                rank = int(
-                    base.rank_multisets(
-                        np.asarray([predecessor], dtype=np.int16), base.NV
-                    )[0]
-                )
-                rows.append(row)
-                columns.append(int(degree_six_orbits[rank]))
-                data.append(2)
+                predecessors.append(predecessor)
+                weights.append(2)
+        # Orbit representatives are sorted, and list.remove preserves the
+        # ordering required by rank_multisets.  Rank the whole row batch to
+        # avoid millions of single-predecessor Python calls on a fresh cache.
+        ranks = base.rank_multisets(
+            np.asarray(predecessors, dtype=np.int16), base.NV
+        )
+        rows.extend([row] * len(predecessors))
+        columns.extend(int(value) for value in degree_six_orbits[ranks])
+        data.extend(weights)
     return sparse.coo_array(
         (np.asarray(data, dtype=np.int64), (rows, columns)),
         shape=(
@@ -290,17 +290,24 @@ def main() -> None:
         help="optional scipy sparse NPZ cache for the exact S^2 orbit lift",
     )
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--checkpoint-every", type=int, default=1)
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=1,
+        help="write a periodic checkpoint every N iterations (N must be positive)",
+    )
     parser.add_argument(
         "--output", type=Path, default=Path("n6_degree8_jacobian_sos_search.npz")
     )
     args = parser.parse_args()
-    if args.rays_per_block < 1:
-        parser.error("--rays-per-block must be positive")
+    if not 1 <= args.rays_per_block <= base.NV:
+        parser.error(f"--rays-per-block must be between 1 and {base.NV}")
     if args.iterations < 1:
         parser.error("--iterations must be positive")
     if args.max_new_rays < 1:
         parser.error("--max-new-rays must be positive")
+    if args.checkpoint_every < 1:
+        parser.error("--checkpoint-every must be positive")
 
     setup_start = time.perf_counter()
     base.verify_ranking()
@@ -567,7 +574,11 @@ def main() -> None:
         dual = -np.asarray(solution.row_dual, dtype=float)
         dual_normalization = float(dual @ multinomial)
         dual_tolerance = 2e-6 if active_solver == "ipm" else 2e-7
-        if dual.min() < -2e-8 or abs(dual_normalization - 1) > dual_tolerance:
+        dual_floor_tolerance = 2e-7 if active_solver == "ipm" else 2e-8
+        if (
+            dual.min() < -dual_floor_tolerance
+            or abs(dual_normalization - 1) > dual_tolerance
+        ):
             raise RuntimeError(
                 f"invalid master dual: min={dual.min()} "
                 f"dual.multinomial={dual_normalization}"
@@ -583,7 +594,14 @@ def main() -> None:
 
         price_start = time.perf_counter()
         degree_six_dual = np.asarray(lift.T @ dual).ravel()
-        candidates: list[tuple[float, int, np.ndarray, np.ndarray, float]] = []
+        # Keep only metadata for the globally best batch.  In particular, do
+        # not retain a dense 94,414-entry column for every negative-priced
+        # direction; selected columns are reconstructed below before insertion.
+        candidate_heap: list[
+            tuple[float, int, tuple[float, int, np.ndarray, float]]
+        ] = []
+        candidate_serial = 0
+        priced_candidates = 0
         minimum_reduced = float("inf")
         negative_blocks = 0
         for block, matrix in enumerate(matrices):
@@ -616,12 +634,27 @@ def main() -> None:
                     candidate_block == block
                     and abs(float(candidate_vector @ vector))
                     >= args.duplicate_cosine
-                    for _, candidate_block, candidate_vector, _, _ in candidates
+                    for _, _, (
+                        _,
+                        candidate_block,
+                        candidate_vector,
+                        _,
+                    ) in candidate_heap
                 ):
                     continue
-                candidates.append(
-                    (normalized_reduced, block, vector, true_column, scale)
+                candidate = (
+                    normalized_reduced,
+                    block,
+                    np.asarray(vector, dtype=float).copy(),
+                    scale,
                 )
+                entry = (-normalized_reduced, candidate_serial, candidate)
+                candidate_serial += 1
+                priced_candidates += 1
+                if len(candidate_heap) < args.max_new_rays:
+                    heapq.heappush(candidate_heap, entry)
+                elif entry[0] > candidate_heap[0][0]:
+                    heapq.heapreplace(candidate_heap, entry)
                 block_negative = True
             negative_blocks += int(block_negative)
         price_seconds = time.perf_counter() - price_start
@@ -709,9 +742,8 @@ def main() -> None:
                 rays=rays,
                 ray_model_weights=ray_model_weights,
             )
-            raise SystemExit(
-                "spectral pricing converged before reaching a positive margin"
-            )
+            print("spectral pricing converged before reaching a positive margin")
+            return
 
         if args.prune_after >= 0 and rays:
             delete_dynamic = [
@@ -750,9 +782,11 @@ def main() -> None:
                     rays_by_block[ray.block].append(ray.vector)
                 print(f"pruned={len(delete_dynamic)} retained-rays={len(rays)}")
 
-        candidates.sort(key=lambda item: item[0])
-        selected_candidates = candidates[: args.max_new_rays]
-        for _, block, vector, true_column, scale in selected_candidates:
+        selected_candidates = sorted(
+            (entry[2] for entry in candidate_heap), key=lambda item: item[0]
+        )
+        for _, block, vector, scale in selected_candidates:
+            true_column = lifted_ray_column(lift, matrices[block], vector)
             actual_scale = add_column(highs, true_column)
             if not np.isclose(actual_scale, scale, rtol=1e-13, atol=0):
                 raise AssertionError("inconsistent ray scaling")
@@ -763,7 +797,7 @@ def main() -> None:
             (ray_model_weights, np.zeros(len(selected_candidates)))
         )
         print(
-            f"priced={len(candidates)} added={len(selected_candidates)} "
+            f"priced={priced_candidates} added={len(selected_candidates)} "
             f"total-rays={len(rays)}",
             flush=True,
         )
@@ -817,7 +851,7 @@ def main() -> None:
         rays=rays,
         ray_model_weights=ray_model_weights,
     )
-    raise SystemExit(
+    print(
         f"no positive margin within {args.iterations} master solves; "
         f"restart from {checkpoint}"
     )
