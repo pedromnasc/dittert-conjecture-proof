@@ -397,9 +397,15 @@ uncovered exact-check interval `[1/125, 153/10000)` (the initial portion has
 combined-bound diagnostic; each needs a sharper argument:
 
 - **The two `k=3` corner cuts `(1,2,3),(2,1,3)` are the closest** (short by
-  `~4e-4`).  A modestly better deficit constant, or an exact combined
-  `1x2`-block-plus-one-zero reduction that beats the barycenter `nu` by a few
-  `e-4`, could close them; worth trying first since the gap is smallest.
+  `~4e-4`), but a better `per(B)` on their own face cannot close them: the
+  diagnostic already exhibits an admissible `1x2`-block-plus-one-zero matrix
+  with permanent `~0.01654`, below the sampled closing threshold `~0.01662`, so
+  the infimum on that face is itself under the threshold and no exact reduction
+  of that face can supply a closing lower bound.  Closing these requires
+  *adding constraints the maximizer satisfies beyond its zero pattern* — a
+  deficit bound stronger than `c_{u,v} s^2`, or support-stationarity conditions
+  — not a sharper permanent bound.  Worth trying first since the gap is
+  smallest.
 - **Fold the `k=1` cuts into the marginal large-line argument.**  A `k=1`
   proper cut has `u+v = n-1`, the maximal proper zero block, so `B` is one step
   from decomposable and `A` carries a distinguished large line.  The marginal

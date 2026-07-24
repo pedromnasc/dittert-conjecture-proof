@@ -90,10 +90,18 @@ def _per_grad(D):
 def min_permanent(zeros, starts=8, seed=7):
     allowed = [(i, j) for i in range(N) for j in range(N) if (i, j) not in zeros]
     aidx = np.array(allowed); nv = len(allowed)
-    amat = np.zeros((2 * N, nv))
+    # The 2N doubly stochastic equations are rank-deficient: the row totals and
+    # the column totals are both the grand total, so one equation is redundant.
+    # Feeding all 2N to SLSQP leaves it a singular equality subproblem.  Drop the
+    # last column-sum equation (it is implied by the N row sums and the other
+    # N-1 column sums), giving a full-rank 2N-1 system.
+    n_eq = 2 * N - 1
+    amat = np.zeros((n_eq, nv))
     for k, (i, j) in enumerate(allowed):
-        amat[i, k] = 1.0; amat[N + j, k] = 1.0
-    bvec = np.ones(2 * N)
+        amat[i, k] = 1.0
+        if j < N - 1:
+            amat[N + j, k] = 1.0
+    bvec = np.ones(n_eq)
 
     def pg(x):
         D = np.zeros((N, N)); D[aidx[:, 0], aidx[:, 1]] = x
@@ -110,8 +118,16 @@ def min_permanent(zeros, starts=8, seed=7):
             lambda x: pg(x)[0], M[aidx[:, 0], aidx[:, 1]], jac=lambda x: pg(x)[1],
             method="SLSQP", bounds=[(0, 1)] * nv, constraints=cons,
             options={"ftol": 1e-12, "maxiter": 200})
-        if abs(amat @ res.x - bvec).max() < 1e-7 and res.x.min() > -1e-7:
-            best = min(best, pg(res.x)[0])
+        if not res.success:                    # reject unconverged/failed solves
+            continue
+        D = np.zeros((N, N)); D[aidx[:, 0], aidx[:, 1]] = res.x
+        # Verify FULL double stochasticity on the reconstructed matrix -- both
+        # row and column sums, including the dropped equation -- and non-
+        # negativity, before accepting the value.
+        if (res.x.min() > -1e-9
+                and abs(D.sum(1) - 1).max() < 1e-8
+                and abs(D.sum(0) - 1).max() < 1e-8):
+            best = min(best, _per_grad(D)[0])
     return best
 
 
@@ -179,16 +195,25 @@ def combined_bound(
         {fixed | {z1, z2} for z1, z2 in pairs},
         key=lambda pat: (len(pat), -sum(_centrality(c) for c in pat - fixed)),
     )
+    floor_f = float(floor)
     best = float("inf")
     for pattern in candidates:
         p = min_permanent(pattern, starts=starts)
-        if p <= 5e-3:                          # decomposable placement: skip
+        # ``floor`` is a rigorous lower bound on the min permanent of every
+        # superset of the cut's own zeros, so any returned value below it is an
+        # optimizer artifact (residual feasibility or non-convergence), not
+        # admissible open evidence.  Discard it -- accepting it would let a false
+        # sub-floor "witness" report the cut open. (This also drops the
+        # decomposable placements, whose permanent is ~0.)  The 1e-7 slack sits
+        # above min_permanent's 1e-8 double-stochasticity tolerance so genuine
+        # at-floor values are kept while gross artifacts are rejected.
+        if p < floor_f - 1e-7:
             continue
         best = min(best, p)
         if best < need:                        # witness: the cut stays OPEN
             return False, "witness", best
-    # Numerical search found no sub-threshold placement -- NOT a proof of
-    # closure (SLSQP is heuristic; best may even be +inf if nothing converged).
+    # Numerical search found no admissible sub-threshold placement -- NOT a proof
+    # of closure (SLSQP is heuristic; best may even be +inf if nothing converged).
     return None, "inconclusive", best
 
 
