@@ -21,6 +21,12 @@ community-settled theorem. The new local arguments, Lu's source argument, and
 the recent preprint still need independent expert review. The `n=6,7` link is
 an attributed reconstruction, not an unrelated independent discovery.
 
+The [`unified`](unified/README.md) package is now the recommended mathematical
+entry point. It factors the finite range into a common two-zero bound, a
+common subset-deficit lemma, a common proper-cut inequality, and two scaling
+arguments. This materially reduces the visible case split, but does not alter
+the provenance or review status summarized here.
+
 The convention in the literature starts at `n=2`. If `n=1` is included, the
 only admissible matrix is `[1]`, and both sides of the asserted inequality are
 equal to `1`.

@@ -30,6 +30,17 @@ jobs:
       - name: Install audit dependencies
         run: python -m pip install --disable-pip-version-check -r requirements-audit.txt
 
+      - name: Verify unified proof package integrity
+        working-directory: unified
+        run: sha256sum -c SHA256SUMS
+
+      - name: Verify and test unified reductions
+        working-directory: unified
+        run: |
+          python -I verify_unified_reductions.py
+          python -O -I verify_unified_reductions.py
+          python -I test_unified_package.py
+
       - name: Lint the attributed n=6,7 package
         if: matrix.python-version == '3.12'
         run: ruff check n6-n7

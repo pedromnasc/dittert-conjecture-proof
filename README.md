@@ -55,6 +55,19 @@ additional cross-check at the join with Pang's range. See
 [`PROOF_STATUS.md`](PROOF_STATUS.md) for the audit conclusion, exact trust
 boundary, and citation guidance.
 
+## Unified proof architecture
+
+The [unified proof package](unified/README.md) reorganizes the finite-range
+chain around four common lemmas instead of one presentation per dimension.
+Its [nine-page proof note](unified/dittert_unified_proof.pdf) uses one
+two-zero-face bound for `n=6..16`, one proper-cut inequality for `n=8..13`,
+one marginal inequality for `n=10..13`, and one joint-scaling inequality for
+`n=14..16`. Only the `n=8,9` support lemmas and the honestly labeled
+`n=4..7` base/residual packages remain exceptional.
+
+This is the recommended entry point for reading the proof. The
+dimension-specific packages below remain the authoritative audit sources.
+
 ## Local exact proof and audit material
 
 | Dimensions | Proof note | Audit and reproduction notes |
@@ -100,8 +113,15 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-audit.txt
 
+# Unified finite-range reductions: exact verifier and integration tests
+cd unified
+sha256sum -c SHA256SUMS
+python3 -I verify_unified_reductions.py
+python3 -O -I verify_unified_reductions.py
+python3 -I test_unified_package.py
+
 # n=4: check file integrity and run three independent certificate readers
-cd n4
+cd ../n4
 sha256sum -c SHA256SUMS
 python3 verify_primary.py dittert_n4_exact_certificate.npz
 python3 verify_literal_square_numpy.py dittert_n4_exact_certificate.npz
