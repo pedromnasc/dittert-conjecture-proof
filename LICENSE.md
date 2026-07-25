@@ -17,6 +17,12 @@ The same file-type rule applies to material contained in the archives under
 `original-bundles/`: software source files are MIT-licensed, while papers,
 documentation, data, and the archive compilations are CC-BY-4.0-licensed.
 
+The `n6-n7` package is an attributed reconstruction of work by Hongyuan Lu.
+Its newly written files follow the file-type rule above, while the underlying
+source attribution, source licenses, immutable commit, and indication of
+changes are recorded in [`n6-n7/ATTRIBUTION.md`](n6-n7/ATTRIBUTION.md). That
+notice must be retained with redistributions or adaptations of the package.
+
 When redistributing or adapting material, retain the applicable license,
 copyright notice, attribution to Pedro Paulo Marques do Nascimento, and an
 indication of changes where required.
