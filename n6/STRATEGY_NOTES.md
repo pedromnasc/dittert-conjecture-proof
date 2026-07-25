@@ -11,12 +11,17 @@ The exact verifier scaffold, `verify_primary.py`, accepts only a rounded
 integer certificate whose reconstructed residual coefficients are all
 strictly positive.  No search result produced so far passes it.
 
-There are now two further rigorous ingredients. The fully face-symmetric
-two-zero slice is closed by `verify_symmetric_subcase.py`, and
+There are now four further rigorous ingredients. The complete seven-parameter
+family associated with the zero pattern `{(0,0),(1,1)}` is closed by an exact
+SOS certificate in `verify_seven_parameter.py`; exact certificates in
+`verify_three_zero_equalized.py` and `verify_three_zero_independent.py`
+exclude all three possible complete three-zero pattern types; the earlier
+fully face-symmetric slice is closed independently by
+`verify_symmetric_subcase.py`; and
 `SPECTRAL_STATIONARITY.md` proves that every non-doubly-stochastic stationary
-counterexample has normalized second singular value at least `319/324`. These
-results narrow the remaining problem but do not close the nonsymmetric or
-additional-zero cases.
+counterexample has normalized second singular value at least `319/324`.
+Consequently, a hypothetical maximizer must have at least four zeroes. These
+results do not yet close those remaining supports.
 
 Two working fronts exist.  (1) The global 34-variable SOS/coefficient-domination
 line (`verify_primary.py` and the `search_*` cone programs) is **numerically
@@ -102,8 +107,89 @@ three boundary edges with exact Bernstein coefficients, and excludes every
 interior critical point using an exact resultant, Sturm counts, and rational
 interval evaluation of a linear subresultant. See `SYMMETRIC_SUBCASE.md`.
 
-This does not close the seven-parameter equalized family. It says that a
-remaining maximizer must break at least one full-face symmetry.
+## Exact seven-parameter two-zero family
+
+For a global maximizer with complete zero pattern `{(0,0),(1,1)}`, Hwang's
+fixed-pattern averaging reduces another global maximizer to
+
+```text
+[0 a b b b b
+ c 0 d d d d
+ e f g g g g
+ e f g g g g
+ e f g g g g
+ e f g g g g],
+
+a+c+4(b+d+e+f)+16g=6.
+```
+
+In barycentric coordinates `(a,4b,c,4d,4e,4f,16g)/6`,
+`verify_seven_parameter.py` checks an exact complete degree-six
+parity-matched orthant SOS. Its 64 PSD blocks are stored as 811 explicit
+dyadic square factors with denominator `2^16`; all 924 reconstructed residual
+coefficients are strictly positive. The minimum residual divided by the
+corresponding multinomial coefficient is exactly
+
+```text
+309898655/695784701952 > 0.
+```
+
+Thus the full seven-parameter family, including its parameter-boundary, is
+strictly below `643/324`. This rules out a global maximizer whose **complete**
+zero set is the prescribed independent pair. It does not identify arbitrary
+additional-zero patterns with parameter-boundary points: Hwang's equalization
+is tied to the complete zero pattern. See `SEVEN_PARAMETER_SUBCASE.md` for the
+proof statement and scope.
+
+## Exact three-zero subcases
+
+Once `(0,0)` and `(1,1)` are fixed, the stabilizer of that pair has three
+orbits on a possible third zero: the exceptional cross cell `(0,1)`, an
+exceptional-to-ordinary cell `(0,2)`, and an ordinary-to-ordinary cell
+`(2,2)`. Hwang's same-pattern equalization reduces the first two complete
+zero patterns to respectively six- and seven-parameter families.
+
+`verify_three_zero_equalized.py` checks complete degree-six parity-matched
+orthant SOS certificates for both families. The L-shape certificate has 32
+PSD blocks, 397 explicit dyadic square columns, and 462 strictly positive
+residual coefficients; its smallest normalized residual is
+
+```text
+214413419/173946175488 > 0.
+```
+
+The exceptional-to-ordinary certificate has 64 PSD blocks, 831 square
+columns, and 924 strictly positive residual coefficients; its smallest
+normalized residual is
+
+```text
+343157647/347892350976 > 0.
+```
+
+Both use explicit factors with denominator `2^16`, and the verifier
+independently reconstructs each objective with a literal 720-term permanent.
+
+The third orbit has independent-diagonal pattern
+`{(0,0),(1,1),(2,2)}`. Same-pattern equalization leaves 13 parameters. The
+gap is invariant under simultaneous `S3` permutations of the exceptional
+labels and transpose. Averaging **SOS terms**, not matrices, over this
+order-12 group reduces the complete invariant degree-six cone to 86 PSD
+blocks. `verify_three_zero_independent.py` checks 2,010 explicit dyadic square
+columns and all 18,564 residual coefficients. Its smallest normalized
+residual is
+
+```text
+31741313/43486543872 > 0.
+```
+
+It reconstructs the family objective and literal 720-term permanent without
+importing the search program, and checks the archive against a locally stated
+order-12 permutation action. The group formula mirrors the discovery code;
+soundness comes from exact coefficient reconstruction and the nonnegativity of
+every permuted square, not from an independent derivation of that formula.
+Thus all complete three-zero patterns are ruled out, and a hypothetical global
+maximizer must have at least four zeroes. See `THREE_ZERO_SUBCASES.md` for the
+exact matrices, archive hashes, and scope.
 
 ## Spectral stationarity and degree-eight Jacobian modes
 
@@ -133,7 +219,46 @@ row-column cross term is not invariant because ordinary rows and columns are
 permuted by independent `S4` factors; it must not be used in an orbit-reduced
 coefficient table.
 
-The corrected generator produces the complete degree-eight table:
+There is a larger, representation-independent formulation. Put
+
+```text
+K_v = x_v (S partial_v F - 6F).
+```
+
+Every `K_v` vanishes at a support-stationary point. The ordered pairs
+`x_w K_v` form 21 face-group orbits. For each of the three cell orbits,
+`x_w sum_v K_v=0` is an exact polynomial identity, so deleting one column
+from each relation leaves a full-rank 18-column basis for the complete
+invariant linear-multiplier KKT equality space. The five line-covariant
+Jacobians above lie in this span.
+
+Stationarity also gives
+
+```text
+D_v = 6F - S partial_v F >= 0.
+```
+
+Multiplying by every invariant orbit sum of a degree-two monomial gives 141
+nonnegative degree-eight columns `x_l x_w D_v`. There is also a second-order
+condition. For every constant vector `h`, set
+
+```text
+H = sum_v x_v h_v,
+Z_v = x_v (S h_v - H).
+```
+
+Then `sum_v Z_v=0`, and `Z_v=0` on zero coordinates. Both signs of `Z` are
+therefore feasible infinitesimal directions within the support, so every local
+maximizer satisfies
+
+```text
+-Z^T Hess(F) Z >= 0.
+```
+
+This is homogeneous of degree eight and quadratic in `h`. Its invariant Gram
+has 16 symmetric-pair coordinates and is priced as one 34-dimensional PSD
+block. The generator produces all of these columns together with the complete
+degree-eight table:
 
 ```text
 total degree-eight monomials = 95,548,245
@@ -157,9 +282,13 @@ python n6/search_degree8_jacobian_n6.py \
 ```
 
 The independent Python audit reconstructs the `64,296` hyperedges of `F` and
-spot-checks the target and all five Jacobian coefficients directly from the
-cellwise KKT polynomials, then verifies them on selected images in each
-monomial orbit.
+spot-checks the target, all five line-covariant Jacobians, all 21 ordered-pair
+KKT equalities, and all 141 derivative-inequality columns directly from the
+cellwise KKT polynomials. It also verifies orbit invariance using independent
+group generators. The 21 equality columns have rank 18; the 141 inequality
+columns have rank 138 because of the same complementarity identities. The
+audit independently reconstructs all 16 support-tangent Hessian coordinates;
+`search_hessian_sos_n6.py` checks their compressed rank-one Gram map.
 
 The equality-only LP is decisively negative: in the integer scaling used by
 the generator its optimal numerical normalized margin is approximately
@@ -189,6 +318,48 @@ normalized reduced cost about `-5.62e-5`. IPM plus crossover, a cap on each ray
 batch, cached exact lifting, and pruning of old zero-weight rays make restarts
 practical. The remaining bottleneck is degeneracy in the `94,414`-row master;
 blindly adding hundreds of rays makes later solves disproportionately slow.
+
+`search_complete_degree6_n6.py` and
+`search_complete_degree8_jacobian_n6.py` implement the stronger continuation.
+The first jointly prices all three parity-matched degree-six tiers. A seeded
+run through iteration 35 improved its normalized margin from
+`-0.000108622914676` to `-0.000101755544284`; all three pricing slacks remained
+indefinite. The second lifts the retained rays by `S^2`. With the original
+five equality modes it improved from `-2.0121e-6` to
+`-1.16069363458e-6` through iteration 17. Replacing those five modes by the
+complete 18-dimensional KKT equality basis improved the next solved masters
+to
+
+```text
+iteration 18   -1.12861941171e-6
+iteration 19   -1.10891896880e-6
+iteration 20   -1.09255837762e-6.
+```
+
+These values remain negative. Adding all 141 nonnegative monomial KKT
+derivative columns moved the next two solved masters only to
+
+```text
+iteration 21   -1.06497100308e-6
+iteration 22   -1.04440344563e-6.
+```
+
+The stronger current continuation adds three PSD blocks generated by
+`ell(x)^2 D_v`: one for each cell orbit. Their compressed coefficient map is
+independently checked against literal 2,304-term group averages by
+`search_kkt_quadratic_sos_n6.py`. It also prices the support-tangent Hessian
+PSD block above. With five reserved rays in each quadratic-KKT block, the
+next solved master reached
+
+```text
+iteration 26   -1.00179584472e-6.
+```
+
+The quotient Hessian slack was positive (`1.07e-7`) in that pricing step, so
+it contributed no ray; the three KKT-SOS slacks remained weakly negative.
+The master margin is still negative. As always, a floating-point positive
+margin would still require dyadic factor rounding and exact reconstruction of
+all 94,414 coefficient orbits before it became a proof.
 
 ## Certificate families tested
 
@@ -601,10 +772,10 @@ G6 = m3^T Q0 m3
 
 after averaging each term over the face group.  Here `mu` runs over the 16
 degree-two multiplier orbits and `nu` over the 302 degree-four multiplier
-orbits.  Diagonal degree-two multipliers are redundant with the pure cubic
-block, but retaining them is harmless.  The three tiers have been tested
-separately, never in one converged master.  A negative result for any one tier
-is not a separating functional for their sum.
+orbits. Diagonal degree-two multipliers are redundant with the pure cubic
+block, but retaining them is harmless. `search_complete_degree6_n6.py` now
+keeps all three tiers in one persistent master, so every pricing oracle sees
+the same dual functional.
 
 A first combined column diagnostic used one projected degree-four seed ray per
 block, valid aggregate rays from the saved degree-two/quadratic search, and a
@@ -621,24 +792,14 @@ columns     margin
 479         -0.000106703307010
 ```
 
-All three dual slacks remained indefinite.  This proves neither feasibility
-nor infeasibility, but it establishes that the natural low-dimensional
-analogue is still materially unexhausted.  It also exposes the main
-engineering bottleneck: once the dual spreads over hundreds of coefficient
-orbits, reconstructing the sparse 7,140-by-7,140 cubic slack dominates each
-iteration.
+All three dual slacks remained indefinite. The persistent implementation has
+since reached iteration 35 and margin `-0.000101755544284`, still with
+negative-priced directions in all tiers. This proves neither feasibility nor
+infeasibility. The main engineering bottleneck remains reconstruction of the
+sparse 7,140-by-7,140 cubic slack once the dual spreads over hundreds of
+coefficient orbits.
 
-The immediate computational task is consequently a persistent **degree-six**
-master for all three tiers, with cached cubic row-to-slack contributions,
-global reduced-cost selection, duplicate rejection, pruning, and restartable
-checkpoints.  It should stop only after either a positive reconstructed margin
-or simultaneous PSD pricing of every tier at a negative margin.  The latter
-would be genuine numerical evidence that this complete degree-six cone is too
-small.
-
-The higher KKT/Jacobian certificate remains the next relaxation if the direct
-cone converges negatively.  At a constrained maximizer of the homogeneous
-degree-six form,
+The higher KKT/Jacobian relaxation uses the necessary conditions
 
 ```text
 x_v * (S * partial_v F - 6 F) = 0
@@ -659,24 +820,14 @@ derivative inequalities; the optimizer assigned all three zero weight.  The
 coefficient map in the latter program was independently checked against a
 direct gradient evaluation to `2.8e-19`.
 
-Thus useful KKT information requires polynomial multipliers, equivalently the
-next Jacobian relaxation, rather than constant orbit sums.  The first such
-combined relaxation has now been run as described above.  It improves the
-obstruction by roughly two orders of magnitude but does not yet make it
-positive.  Crucially, it lifts only the degree-four-multiplier/linear-SOS tier;
-it is computationally convenient but is weaker than lifting rays from the
-complete parity-matched degree-six cone.
-
-If the complete degree-six master remains negative, lift all of its generated
-rays by `S^2`, add the five audited Jacobian columns, and only then use row
-generation on the `94,414` degree-eight coefficient orbits.  The existing
-`13,259` orbits containing an `F` edge are a sensible initial row set, but row
-generation alone cannot supply the missing nonnegative directions.
-
-This route still targets only stationary supports and avoids forcing a very
-weak coefficient-positive certificate over the entire orthant. The exact
-univariate permanent gap above can then certify the symmetric stationary
-case.
+Thus useful KKT information requires polynomial multipliers rather than
+constant orbit sums. `search_complete_degree8_jacobian_n6.py` now performs the
+full continuation: it lifts generated rays from every degree-six tier by
+`S^2`, adds the complete 18-dimensional invariant equality space, and adds
+all 141 degree-two-monomial derivative inequalities. It also prices the three
+quadratic-SOS multiplier blocks `ell(x)^2 D_v` and the support-tangent Hessian
+PSD block. This targets all support-stationary local maximizers, including
+additional-zero supports. Its latest solved continuations are recorded above.
 
 If either route produces a positive numerical margin, the exact-certificate
 steps are already scaffolded:
@@ -687,6 +838,14 @@ steps are already scaffolded:
 4. add an independent verifier and only then write the proof note.
 
 ## Reproduction environment
+
+The exact seven-parameter certificate is independent of the discovery solver:
+
+```bash
+python3 -I n6/verify_seven_parameter.py
+python3 -I n6/verify_three_zero_equalized.py
+python3 -I n6/verify_three_zero_independent.py
+```
 
 Create a disposable environment and install the pinned discovery packages:
 
@@ -764,7 +923,11 @@ Run the structural diagnostics with
 /tmp/dittert-n6-venv/bin/python n6/optimize_subfaces_n6.py --starts 20
 /tmp/dittert-n6-venv/bin/python n6/search_kkt_seed_n6.py /tmp/n6_degree4.npz
 /tmp/dittert-n6-venv/bin/python n6/search_kkt_inequality_n6.py /tmp/n6_degree4.npz
+/tmp/dittert-n6-venv/bin/python n6/search_kkt_quadratic_sos_n6.py \
+  /tmp/degree8_jacobian_constraints.csv
+/tmp/dittert-n6-venv/bin/python n6/search_hessian_sos_n6.py \
+  /tmp/degree8_jacobian_constraints.csv
 ```
 
-Neither command is a proof check.  A proof exists only when an exact archive
-passes `verify_primary.py` and prints `CERTIFIED`.
+These discovery commands are not proof checks. A full-face proof exists only
+when an exact archive passes `verify_primary.py` and prints `CERTIFIED`.
