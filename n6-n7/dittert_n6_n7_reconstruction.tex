@@ -402,10 +402,20 @@ therefore gives
  \rho\ge\frac{(1-\gamma)(17/20)^2}{2}\sum_i y_i^2
  >\frac13\sum_i y_i^2.
 \]
-The harmonic-mean inequality gives $\sum_i y_i\le0$, so Cauchy--Schwarz and
-equation~\eqref{eq:D7} yield
+Since $\sum_i\beta_i=1$, the harmonic-mean inequality
+$\sum_i y_i\le0$ gives
+\[
+ D=\sum_i\beta_i y_i
+ =\frac17\sum_i y_i
+  +\sum_i\left(\beta_i-\frac17\right)y_i
+ \le\sum_i\left(\beta_i-\frac17\right)y_i.
+\]
+Thus Cauchy--Schwarz gives $D^2\le s\sum_i y_i^2$; in particular,
+$s>0$ because $D>0$.  Combining this with the preceding estimate for
+$\rho$, and then using equation~\eqref{eq:D7}, yields the stronger bound
 \begin{equation}\label{eq:n7-energy}
- \rho>\frac{(1-\gamma)^2\tau^2}{3(1-\tau)^2s}.
+ \rho>\frac{D^2}{3s}
+ \ge\frac{(1-\gamma)^2\tau^2}{3(1-\tau)^2s}.
 \end{equation}
 
 At least one saturated column has squared displacement at least $s$.
@@ -424,7 +434,31 @@ using equation~\eqref{eq:n7-energy} reduces the contradiction to
  {20672701805255574480144334848}>0.
 \]
 When $s\ge s_0$, use $\e^{s/2}\ge1+s/2$ and AM--GM in
-equation~\eqref{eq:n7-energy}.  It suffices on $0\le t\le3/20$ to prove
+equation~\eqref{eq:n7-energy}.  To spell out the reduction, put
+$q=(1-\tau)^7$.  Equations~\eqref{eq:n7-energy} and
+\eqref{eq:n7-one-lower} give
+\[
+ \rho+\gamma q\e^{s/2}-\gamma
+ >D\sqrt{\frac{2\gamma q}{3}}+\gamma(q-1).
+\]
+Indeed, the two terms involving $s$ have product
+$D^2\gamma q/6$, and AM--GM supplies twice its square root.  From
+\eqref{eq:D7},
+\[
+ D\sqrt q\ge(1-\gamma)\tau(1-\tau)^{5/2}.
+\]
+Moreover, the alternating binomial expansion gives, for
+$0\le t\le3/20$,
+\[
+ \frac{1-(1-t)^7}{t}\le 7-21t+35t^2.
+\]
+It would therefore be enough to prove
+\[
+ \frac23(1-\gamma)^2(1-t)^5
+ >\gamma\left(\frac{1-(1-t)^7}{t}\right)^2.
+\]
+Since $(1-t)^5\ge(1-t)^6$ on this interval, the following simpler,
+stronger condition suffices:
 \begin{equation}\label{eq:W7}
  W(t)=\frac23(1-\gamma)^2(1-t)^6
  -\gamma(7-21t+35t^2)^2>0.
@@ -747,12 +781,28 @@ Factors with exponent zero are omitted.
 \end{lemma}
 
 \begin{proof}
-For positive $M$ and arbitrary $t_i>0$, introduce
+First suppose that $M$ is positive.  For arbitrary $t_i>0$, introduce
 \[
  Q_t(x)=\sum_iq_it_i\prod_{k\ne i}L_k(x).
 \]
-It is stable because it is a derivative of a product of stable linear forms.
-Weighted AM--GM gives
+It is stable because
+\[
+ Q_t(x)=\left.\frac{\partial}{\partial z}
+ \prod_{i=1}^m\bigl(L_i(x)+q_it_i z\bigr)\right|_{z=0}
+\]
+is a derivative of a product of stable linear forms.  Weighted AM--GM,
+first with the weights $q_i$ and then within each row, gives
+\[
+ \begin{aligned}
+ Q_t
+ &=\left(\prod_iL_i\right)\sum_iq_i\frac{t_i}{L_i}\\
+ &\ge\left(\prod_i t_i^{q_i}\right)\prod_iL_i^{1-q_i}\\
+ &\ge\left(\prod_i t_i^{q_i}\right)
+      \left(\prod_i(1-q_i)^{1-q_i}\right)
+      x_1\cdots x_{m-1}.
+ \end{aligned}
+\]
+Consequently
 \[
  \Capacity(Q_t)\ge
  \prod_i t_i^{q_i}\prod_i(1-q_i)^{1-q_i}.
@@ -763,8 +813,25 @@ Its square-free coefficient is $\sum_iq_it_id_i$, so
  v_{m-1}\prod_i t_i^{q_i}\prod_i(1-q_i)^{1-q_i}.
 \]
 Take $t_i=d_i^{-1}$ on the support of $q$ and use
-$v_{m-1}G(m)=v_m$.  Regularization by
-$(1-\varepsilon)M+\varepsilon U_m$ handles zero entries.
+$v_{m-1}G(m)=v_m$.
+
+For a general doubly stochastic $M$, put
+$M_\varepsilon=(1-\varepsilon)M+\varepsilon U_m$.  Denote its selected
+column by $q(\varepsilon)$ and its corresponding complementary-minor
+permanents by $d_i(\varepsilon)$, and apply the positive case.  If
+$q_i>0$, the Birkhoff--von Neumann decomposition shows that some
+positive-weight permutation of $M$ uses the selected entry in row $i$;
+hence its complementary minor satisfies $d_i>0$.  Thus the corresponding
+factor for $M_\varepsilon$ tends to $d_i^{q_i}$.  If $q_i=0$, then
+$q_i(\varepsilon)=\varepsilon/m$, while
+\[
+ d_i(\varepsilon)\ge (m-1)!\left(\frac{\varepsilon}{m}\right)^{m-1}.
+\]
+The minor is also bounded above independently of $\varepsilon$, so
+$q_i(\varepsilon)\log d_i(\varepsilon)\to0$ and the factor tends to $1$.
+The complementary-minor permanents and $\Psi_m$ are continuous, and
+taking $\varepsilon\downarrow0$ proves the assertion with zero-exponent
+factors omitted.
 \end{proof}
 
 \begin{proposition}[Core entropy]\label{prop:core-entropy}
