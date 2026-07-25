@@ -402,10 +402,20 @@ therefore gives
  \rho\ge\frac{(1-\gamma)(17/20)^2}{2}\sum_i y_i^2
  >\frac13\sum_i y_i^2.
 \]
-The harmonic-mean inequality gives $\sum_i y_i\le0$, so Cauchy--Schwarz and
-equation~\eqref{eq:D7} yield
+Since $\sum_i\beta_i=1$, the harmonic-mean inequality
+$\sum_i y_i\le0$ gives
+\[
+ D=\sum_i\beta_i y_i
+ =\frac17\sum_i y_i
+  +\sum_i\left(\beta_i-\frac17\right)y_i
+ \le\sum_i\left(\beta_i-\frac17\right)y_i.
+\]
+Thus Cauchy--Schwarz gives $D^2\le s\sum_i y_i^2$; in particular,
+$s>0$ because $D>0$.  Combining this with the preceding estimate for
+$\rho$, and then using equation~\eqref{eq:D7}, yields the stronger bound
 \begin{equation}\label{eq:n7-energy}
- \rho>\frac{(1-\gamma)^2\tau^2}{3(1-\tau)^2s}.
+ \rho>\frac{D^2}{3s}
+ \ge\frac{(1-\gamma)^2\tau^2}{3(1-\tau)^2s}.
 \end{equation}
 
 At least one saturated column has squared displacement at least $s$.
