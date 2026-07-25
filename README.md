@@ -1,13 +1,14 @@
-# Exact working proofs for Dittert's conjecture in dimensions 4, 5, and 8–16
+# A complete working-proof chain for Dittert's conjecture
 
 [![Exact verification](https://github.com/pedromnasc/dittert-conjecture-proof/actions/workflows/verify.yml/badge.svg)](https://github.com/pedromnasc/dittert-conjecture-proof/actions/workflows/verify.yml)
 
-> **Status:** These are exact, reproducible working proofs. They have not yet
-> undergone formal peer review. This repository covers `n=4,5` and
-> `n=8,9,10,11,12,13,14,15,16`. It also contains an attributed reconstruction
-> and exact audit of Hongyuan Lu's proof candidate for `n=6,7`; that package is
-> kept in a distinct, under-review category and is not claimed here as an
-> unrelated independent proof.
+> **Assembled result (25 July 2026):** The materials and cited sources below
+> form a complete working proof chain for every integer dimension `n >= 2`.
+> In that precise sense, this repository now presents a proof of Dittert's
+> conjecture. This is not yet a claim of a peer-reviewed or community-settled
+> resolution: the new finite-dimensional notes, Hongyuan Lu's attributed
+> `n=6,7` argument, and Zhekai Pang's `n >= 17` preprint still require external
+> expert scrutiny.
 
 For a nonnegative `n x n` matrix `A` whose entries sum to `n`, define
 
@@ -24,12 +25,34 @@ $$
 
 with equality only at the matrix whose entries are all `1/n`.
 
-This repository contains proof notes, exact certificates, verification code,
-captured audit output, and checksums for the cases listed above.
+The standard conjecture is stated for `n >= 2`; the `n=1` case is immediate
+from the definition. This repository contains proof notes, exact certificates,
+verification code, captured audit output, and checksums for the complete
+finite gap `4 <= n <= 16`, together with a source map for the established
+endpoints.
 
-Author: **Pedro Paulo Marques do Nascimento** (`pedromnasc`).
+Repository maintainer and author of the local proof/audit materials:
+**Pedro Paulo Marques do Nascimento** (`pedromnasc`).
 
-## Proofs and audit material
+## Complete dimension coverage
+
+| Dimensions | Proof source | Review status in this chain |
+| --- | --- | --- |
+| `n=1` | Direct substitution | Equality at `[1]`, consistent with the uniqueness clause |
+| `n=2` | [Sinkhorn (1984)](https://doi.org/10.1080/03081088408817620) | Peer-reviewed journal result |
+| `n=3` | [Hwang (1987)](https://doi.org/10.1016/0024-3795(87)90032-2) | Peer-reviewed journal result |
+| `n=4,5` | Exact local packages below | Reproducible working proofs; not yet formally peer reviewed |
+| `n=6,7` | [Lu's pinned source argument](https://github.com/lueluelue2006/dittert-n7-extension/tree/56397b70299278b338a286b90361180833dbf983) and the attributed reconstruction below | Two exact implementations pass; analytic reductions remain under review |
+| `n=8` through `n=16` | Exact local packages below | Reproducible working proofs; not yet formally peer reviewed |
+| `n >= 17` | [Pang, arXiv:2606.01531v1](https://arxiv.org/abs/2606.01531v1) | Public preprint; not yet peer reviewed |
+
+Thus there is no uncovered integer dimension. Kafidov's independent
+[dimension-16 preprint](https://arxiv.org/abs/2607.19439v1) provides an
+additional cross-check at the join with Pang's range. See
+[`PROOF_STATUS.md`](PROOF_STATUS.md) for the audit conclusion, exact trust
+boundary, and citation guidance.
+
+## Local exact proof and audit material
 
 | Dimensions | Proof note | Audit and reproduction notes |
 | --- | --- | --- |
@@ -170,6 +193,11 @@ notes, the [`n=4` audit report](n4/AUDIT_REPORT.md), the
 [`n=11,12,13` proof note](n11-n13/dittert_n11_n13_exact_proof_2026-07-23.tex), and the
 [`n=14,15,16` source notes](n14-n16/SOURCE_NOTES.md).
 
+Passing all programs establishes the exact finite certificate layer, not the
+entire human proof by itself. The assembled all-dimensions conclusion also
+uses the historical `n=2,3` theorems and Pang's `n >= 17` preprint. The status
+and evidence for each link are recorded in [`PROOF_STATUS.md`](PROOF_STATUS.md).
+
 Independent scrutiny of both the mathematical reductions and the software is
 welcome. Please use [GitHub Issues](https://github.com/pedromnasc/dittert-conjecture-proof/issues)
 for errors, questions, or independently reproduced results.
@@ -177,8 +205,8 @@ for errors, questions, or independently reproduced results.
 ## Citation
 
 Repository citation metadata is provided in [`CITATION.cff`](CITATION.cff).
-Please retain the working-proof and peer-review status when discussing these
-results.
+Please cite the original range-specific authors identified above and retain
+the working-proof and peer-review status when discussing the assembled result.
 
 ## License
 
@@ -198,6 +226,10 @@ retained under `original-bundles/`; the reviewed working directories have
 their own current checksum manifests. Provenance hashes for the initially
 supplied `n=10` verifier and output are recorded in
 [`n10/SOURCE_NOTES.md`](n10/SOURCE_NOTES.md).
+
+The attributed `n=6,7` reconstruction was added on 25 July 2026 from Hongyuan
+Lu's immutable source commit; its separate discovery, licensing, and adaptation
+record is [`n6-n7/ATTRIBUTION.md`](n6-n7/ATTRIBUTION.md).
 
 - [`n=4` original bundle](original-bundles/dittert_n4_audited_bundle_2026-07-23.zip)
 - [`n=11,12,13` original bundle](original-bundles/dittert_n11_n13_exact_proof_bundle_2026-07-23.zip)
