@@ -27,7 +27,7 @@ equal to `1`.
 | --- | --- | --- |
 | `n=2` | R. Sinkhorn, *A problem related to the van der Waerden permanent theorem*, [DOI 10.1080/03081088408817620](https://doi.org/10.1080/03081088408817620) | Peer-reviewed, 1984 |
 | `n=3` | S.-G. Hwang, *On a Conjecture of E. Dittert*, [DOI 10.1016/0024-3795(87)90032-2](https://doi.org/10.1016/0024-3795(87)90032-2) | Peer-reviewed, 1987 |
-| `n=4` | [`n4`](n4/README.md) exact certificate and three readers | Local working proof; an [independent peer-reviewed `n=4` result](https://doi.org/10.1515/spma-2024-0006) also exists |
+| `n=4` | [`n4`](n4/README.md) exact certificate and three readers | Local working proof; a peer-reviewed [2024 structural result](https://doi.org/10.1515/spma-2024-0006) shows that any `K_4` maximizer is fully indecomposable, but does not settle `n=4` |
 | `n=5` | [`n5`](n5/README.md) exact certificate | Local working proof |
 | `n=6,7` | Hongyuan Lu's [source commit `56397b7`](https://github.com/lueluelue2006/dittert-n7-extension/tree/56397b70299278b338a286b90361180833dbf983), reconstructed and audited in [`n6-n7`](n6-n7/README.md) | Attributed working proof; two exact implementations; analytic layer under review |
 | `n=8,9,10` | [`n8`](n8/README.md), [`n9`](n9/README.md), and [`n10`](n10/README.md) | Local working proofs with separate exact audits |
@@ -38,6 +38,9 @@ equal to `1`.
 Boris Kafidov's [independent `n=16` preprint](https://arxiv.org/abs/2607.19439v1)
 is not needed to fill the range, but it provides a useful independent check at
 the boundary between the finite packages and Pang's theorem.
+
+The 1987 Hwang paper used for the `n=3` row is distinct from Hwang's 1986
+positive-support paper cited in the finite-dimension proof notes.
 
 ## Audit performed on 25 July 2026
 
@@ -55,7 +58,8 @@ The successful checks included:
 - all 18 `n=6,7` package tests, including omitted-case and deep-certificate
   mutations;
 - the package tests for `n=5`, `n=8`, `n=9`, and `n=10`; and
-- the intended Ruff check for the attributed `n=6,7` package.
+- the CI Ruff check for the attributed `n=6,7` package
+  (`ruff check n6-n7`, on the Python 3.12 leg).
 
 For Pang's large-dimension endpoint, the proof structure and cited hypotheses
 were compared with the primary preprint and the Cheon--Wanless theorem it

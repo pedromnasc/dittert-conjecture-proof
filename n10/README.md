@@ -102,5 +102,6 @@ reprove the published structural theorems of Hwang, Cheon–Wanless, Li, Minc,
 or van der Waerden. Those dependencies are stated precisely in the proof note
 and `SOURCE_NOTES.md`.
 
-This package proves only dimension `10`. In the repository as a whole, the
-remaining unresolved dimensions are `6,7`.
+This package proves only dimension `10`. The repository as a whole now has
+working-proof packages for every dimension `4 <= n <= 16`; see the root
+`PROOF_STATUS.md` for the complete all-dimensions source map.

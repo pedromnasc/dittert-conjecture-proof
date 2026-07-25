@@ -38,7 +38,7 @@ Repository maintainer and author of the local proof/audit materials:
 
 | Dimensions | Proof source | Review status in this chain |
 | --- | --- | --- |
-| `n=1` | Direct substitution | Immediate |
+| `n=1` | Direct substitution | Equality at `[1]`, consistent with the uniqueness clause |
 | `n=2` | [Sinkhorn (1984)](https://doi.org/10.1080/03081088408817620) | Peer-reviewed journal result |
 | `n=3` | [Hwang (1987)](https://doi.org/10.1016/0024-3795(87)90032-2) | Peer-reviewed journal result |
 | `n=4,5` | Exact local packages below | Reproducible working proofs; not yet formally peer reviewed |
