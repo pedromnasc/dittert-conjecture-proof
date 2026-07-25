@@ -37,6 +37,7 @@ decision; printed decimal approximations are diagnostic only.
 ## Status
 
 These materials are an exact computer-assisted working proof, not a claim of
-completed journal peer review. With this package, the repository covers
-dimensions `4,5,8,9,10,11,12,13,14,15,16`; dimensions `6,7` remain open
-within this project.
+completed journal peer review. The repository now has working-proof packages
+for every dimension `4 <= n <= 16`; the `n=6,7` entry is an attributed
+reconstruction of Hongyuan Lu's source argument. See the root
+`PROOF_STATUS.md` for the complete all-dimensions source map and review status.

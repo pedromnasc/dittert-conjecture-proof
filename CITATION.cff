@@ -1,11 +1,13 @@
 cff-version: 1.2.0
 message: >-
-  If you use or discuss these materials, please cite this repository and retain
-  its working-proof and peer-review status. For the attributed n=6,7
-  reconstruction, also cite Hongyuan Lu's source as recorded in
+  If you use or discuss these materials, please cite this repository, retain
+  its working-proof and peer-review status, and cite the original
+  range-specific sources listed in PROOF_STATUS.md. For the attributed n=6,7
+  reconstruction, also cite Hongyuan Lu's pinned source as recorded in
   n6-n7/ATTRIBUTION.md.
 title: >-
-  Exact working proofs for Dittert's conjecture in dimensions 4, 5, and 8-16
+  Complete working-proof chain and exact verification materials for Dittert's
+  conjecture
 type: software
 authors:
   - given-names: Pedro Paulo
@@ -15,14 +17,16 @@ url: https://github.com/pedromnasc/dittert-conjecture-proof
 version: "2026-07-25"
 date-released: 2026-07-25
 abstract: >-
-  Proof notes, exact certificates, verification programs, audit logs, and
-  checksums for reproducible working proofs of Dittert's conjecture in
-  dimensions 4, 5, and 8-16, together with an attributed exact reconstruction
-  and audit of Hongyuan Lu's proof candidate for dimensions 6 and 7. The
-  results have not yet undergone formal peer review.
+  An assembled working proof chain for Dittert's conjecture in every integer
+  dimension n >= 2. Peer-reviewed results cover n=2,3; exact local proof
+  packages cover n=4 through 16; the n=6,7 package is an attributed
+  reconstruction and audit of Hongyuan Lu's source argument; and Zhekai
+  Pang's public preprint covers n >= 17. The new local results and preprints
+  have not yet undergone formal peer review.
 keywords:
   - Dittert conjecture
   - permanent
   - computer-assisted proof
   - exact verification
   - reproducible research
+  - proof audit

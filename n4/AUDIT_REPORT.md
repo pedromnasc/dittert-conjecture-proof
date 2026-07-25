@@ -61,10 +61,13 @@ The primary verifier builds Gram matrices and checks the symmetry and hypergraph
 
 ## What this does not prove
 
-This certificate itself settles only dimension `n=4`. Separate working material in
-this repository treats `n=14,15,16`; Pang's June 2026 preprint treats `n >= 17`,
-and Kafidov's July 2026 preprint independently treats `n=16`. This certificate
-makes no claim about dimensions `5` through `13`.
+This certificate itself settles only dimension `n=4`. The repository now has
+separate working-proof packages for every dimension `5 <= n <= 16`; its
+`n=6,7` package is an attributed reconstruction of Hongyuan Lu's source
+argument. Pang's June 2026 preprint treats `n >= 17`, and Kafidov's July 2026
+preprint independently treats `n=16`. See the root `PROOF_STATUS.md` for the
+complete source map. None of those other ranges is an obligation of this
+dimension-four certificate.
 
 The result has not yet undergone independent peer review or journal publication. The certificate is easy to check exactly, but the literature reduction and the software should still be reviewed by other mathematicians before the result is cited as established.
 
