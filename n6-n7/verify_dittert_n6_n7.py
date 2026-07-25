@@ -558,6 +558,11 @@ EXPECTED_N7_ALTERNATIVES: dict[tuple[int, int], AlternativeStats] = {
 
 
 def verify_n7() -> dict[str, Any]:
+    bridge_pairs = {(a, 6 - a) for a in range(1, 4)}
+    require(
+        set(EXPECTED_N7_ALTERNATIVES) == bridge_pairs,
+        f"n=7 single-bridge case set incomplete: {sorted(EXPECTED_N7_ALTERNATIVES)}",
+    )
     localization = ETA7**2 - GAMMA7 / (14 * (1 - GAMMA7))
     half_gap = F(1, 2) - F(3, 7) - ETA7
     require(localization == F(23263, 1808073127) > 0, "n=7 localization mismatch")
@@ -608,16 +613,33 @@ def verify_n7() -> dict[str, Any]:
         > 0,
         "n=7 mixed range mismatch",
     )
-    mixed: list[tuple[F, int, int, int]] = []
-    for a, b in ((1, 5), (2, 4), (3, 3)):
+    mixed_configurations = [
+        (a, b, side, subset_size)
+        for a, b in sorted(bridge_pairs)
+        for side, subset_size in (("e<=0", b), ("f<=0", a))
+    ]
+    require(
+        len({(a, b, side) for a, b, side, _ in mixed_configurations}) == 6,
+        "n=7 mixed sign-configuration set incomplete",
+    )
+    mixed_margins: dict[tuple[int, int, int], F] = {}
+    for a, b, side, subset_size in mixed_configurations:
         lower = sharp_block(7, a, b)
-        for subset_size in (b, a):
-            mixed.append(
-                (second_order_margin(7, lower, alpha7(subset_size), mixed_lambda), a, b, subset_size)
+        margin = second_order_margin(7, lower, alpha7(subset_size), mixed_lambda)
+        key = (a, b, subset_size)
+        if key in mixed_margins:
+            require(
+                mixed_margins[key] == margin,
+                f"n=7 symmetric mixed margin mismatch for {(a,b,side,subset_size)}",
             )
-    require(len(mixed) == 6, f"n=7 mixed case count {len(mixed)} != 6")
-    require(all(record[0] > 0 for record in mixed), "n=7 mixed margin is nonpositive")
-    mixed_minimum = min(record[0] for record in mixed)
+        else:
+            mixed_margins[key] = margin
+    require(
+        len(mixed_margins) == 5,
+        f"n=7 distinct mixed-margin count {len(mixed_margins)} != 5",
+    )
+    require(all(margin > 0 for margin in mixed_margins.values()), "n=7 mixed margin is nonpositive")
+    mixed_minimum = min(mixed_margins.values())
     require(
         mixed_minimum == F(165035926385, 3897251304526692),
         f"n=7 mixed minimum mismatch: {mixed_minimum}",
@@ -652,7 +674,8 @@ def verify_n7() -> dict[str, Any]:
     )
 
     bridge_output: dict[str, Any] = {}
-    for pair, expected in EXPECTED_N7_ALTERNATIVES.items():
+    for pair in sorted(bridge_pairs):
+        expected = EXPECTED_N7_ALTERNATIVES[pair]
         actual = certify_n7_alternative(*pair)
         require(actual == expected, f"n=7 bridge {pair}: actual={actual}, expected={expected}")
         bridge_output[f"{pair[0]},{pair[1]}"] = actual.json()
@@ -661,7 +684,8 @@ def verify_n7() -> dict[str, Any]:
         "localization": str(localization),
         "ordinary_cases": len(ordinary),
         "ordinary_minimum": str(ordinary_minimum[0]),
-        "mixed_cases": len(mixed),
+        "mixed_configurations": len(mixed_configurations),
+        "mixed_distinct_margins": len(mixed_margins),
         "mixed_minimum": str(mixed_minimum),
         "energy_gap": str(energy_gap),
         "small_entropy": str(small_entropy),
@@ -834,9 +858,20 @@ EXPECTED_N6_TWO_SIDED: dict[tuple[int, int], FamilyStats] = {
 
 
 def verify_n6_two_sided() -> dict[str, Any]:
+    hall_types = {
+        (a, b)
+        for a in range(1, 6)
+        for b in range(a, 6)
+        if 6 - a - b >= 1
+    }
+    require(
+        set(EXPECTED_N6_TWO_SIDED) == hall_types,
+        f"n=6 two-sided Hall-type set incomplete: {sorted(EXPECTED_N6_TWO_SIDED)}",
+    )
     output: dict[str, Any] = {}
     total_cases = 0
-    for pair, expected in EXPECTED_N6_TWO_SIDED.items():
+    for pair in sorted(hall_types):
+        expected = EXPECTED_N6_TWO_SIDED[pair]
         a, b = pair
         common, rows, columns = build_n6_two_sided_family(a, b)
         row_group = 6 - a
@@ -1023,9 +1058,21 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         return
     if "n6" in result:
-        print("n=6: 98 four-variable and 10 univariate certificates passed")
+        n6_result = result["n6"]
+        four_variable = sum(
+            family["polynomials"] for family in n6_result["two_sided"].values()
+        )
+        univariate = sum(len(family) for family in n6_result["one_sided"].values())
+        print(f"n=6: {four_variable} four-variable and {univariate} univariate certificates passed")
     if "n7" in result:
-        print("n=7: scalar cases and 3 single-bridge Bernstein trees passed")
+        n7_result = result["n7"]
+        bridge_count = len(n7_result["single_bridge_trees"])
+        print(
+            f"n=7: {n7_result['ordinary_cases']} ordinary margins, "
+            f"{n7_result['mixed_distinct_margins']} distinct mixed margins for "
+            f"{n7_result['mixed_configurations']} sign configurations, and "
+            f"{bridge_count} single-bridge Bernstein trees passed"
+        )
     if arguments.dimension == "all":
         print("EXACT N=6,7 RECONSTRUCTION CERTIFIED")
     else:

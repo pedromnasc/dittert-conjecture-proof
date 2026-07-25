@@ -30,6 +30,10 @@ jobs:
       - name: Install audit dependencies
         run: python -m pip install --disable-pip-version-check -r requirements-audit.txt
 
+      - name: Lint the attributed n=6,7 package
+        if: matrix.python-version == '3.12'
+        run: ruff check n6-n7
+
       - name: Verify n=4 bundle integrity
         working-directory: n4
         run: sha256sum -c SHA256SUMS
@@ -99,7 +103,6 @@ jobs:
           python -I test_n6_n7_package.py
 
       - name: Run the separate n=6,7 SymPy and NumPy audit
-        if: matrix.python-version == '3.12'
         working-directory: n6-n7
         run: python -I audit_dittert_n6_n7_sympy.py
 

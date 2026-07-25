@@ -51,6 +51,8 @@ python3 -B n6-n7/audit_dittert_n6_n7_sympy.py
 The primary verifier and tests need only the Python standard library. The
 separate audit uses the pinned NumPy and SymPy versions in
 [`../requirements-audit.txt`](../requirements-audit.txt).
+Pass `--json` to either verifier for machine-readable exact statistics; the
+default output is a concise human-readable summary.
 
 Expected final lines are:
 

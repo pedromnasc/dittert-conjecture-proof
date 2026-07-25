@@ -12,6 +12,7 @@ Source method: Hongyuan Lu, revision 2.0, upstream commit
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections import deque
@@ -208,11 +209,32 @@ def audit_n7_scalars() -> dict[str, Any]:
                 coefficient = (n7_alpha(a) + n7_alpha(b)) / p**2
                 ordinary.append(second_margin(7, sharp(7, a, b), coefficient, sp.Rational(329, 24)))
     require(len(ordinary) == 6 and min(ordinary) == sp.Rational(217499955444827479495, 21713873952987016007066496), "n=7 ordinary margins")
-    mixed = []
-    for a, b in ((1, 5), (2, 4), (3, 3)):
-        for subset in (b, a):
-            mixed.append(second_margin(7, sharp(7, a, b), n7_alpha(subset), sp.Rational(63, 4)))
-    require(len(mixed) == 6 and min(mixed) == sp.Rational(165035926385, 3897251304526692), "n=7 mixed margins")
+    bridge_pairs = {(a, 6 - a) for a in range(1, 4)}
+    mixed_configurations = [
+        (a, b, side, subset)
+        for a, b in sorted(bridge_pairs)
+        for side, subset in (("e<=0", b), ("f<=0", a))
+    ]
+    require(
+        len({(a, b, side) for a, b, side, _ in mixed_configurations}) == 6,
+        "n=7 mixed sign configurations",
+    )
+    mixed_margins: dict[tuple[int, int, int], sp.Rational] = {}
+    for a, b, side, subset in mixed_configurations:
+        margin = second_margin(7, sharp(7, a, b), n7_alpha(subset), sp.Rational(63, 4))
+        key = (a, b, subset)
+        if key in mixed_margins:
+            require(
+                mixed_margins[key] == margin,
+                f"n=7 symmetric mixed margin {(a,b,side,subset)}",
+            )
+        else:
+            mixed_margins[key] = margin
+    require(
+        len(mixed_margins) == 5
+        and min(mixed_margins.values()) == sp.Rational(165035926385, 3897251304526692),
+        "n=7 distinct mixed margins",
+    )
     small = sp.Rational(1, 3) * (1 - g) ** 2 * g - sp.Rational(49, 2) * kappa(7) ** 2
     require(small == sp.Rational(22176489486262543850191055, 20672701805255574480144334848) > 0, "n=7 small entropy")
     t = sp.symbols("t")
@@ -222,7 +244,8 @@ def audit_n7_scalars() -> dict[str, Any]:
     require(large_minimum == F(155130361249919329, 1328763571296000000) > 0, "n=7 large entropy")
     return {
         "ordinary_cases": len(ordinary),
-        "mixed_cases": len(mixed),
+        "mixed_configurations": len(mixed_configurations),
+        "mixed_distinct_margins": len(mixed_margins),
         "large_minimum": str(large_minimum),
     }
 
@@ -255,9 +278,15 @@ EXPECTED_N7_TREES = {
 
 
 def audit_n7_bridges() -> dict[str, Any]:
+    bridge_pairs = {(a, 6 - a) for a in range(1, 4)}
+    require(
+        set(EXPECTED_N7_TREES) == bridge_pairs,
+        f"n=7 audit bridge case set incomplete: {sorted(EXPECTED_N7_TREES)}",
+    )
     e, f = sp.symbols("e f")
     output: dict[str, Any] = {}
-    for pair, expected in EXPECTED_N7_TREES.items():
+    for pair in sorted(bridge_pairs):
+        expected = EXPECTED_N7_TREES[pair]
         tensors = tuple(
             exact_bernstein_tensor(
                 expression,
@@ -410,10 +439,21 @@ EXPECTED_N6_FAMILIES = {
 
 
 def audit_n6_two_sided() -> dict[str, Any]:
+    hall_types = {
+        (a, b)
+        for a in range(1, 6)
+        for b in range(a, 6)
+        if 6 - a - b >= 1
+    }
+    require(
+        set(EXPECTED_N6_FAMILIES) == hall_types,
+        f"n=6 audit Hall-type set incomplete: {sorted(EXPECTED_N6_FAMILIES)}",
+    )
     variables = sp.symbols("x z u v")
     output: dict[str, Any] = {}
     total_cases = 0
-    for pair, expected in EXPECTED_N6_FAMILIES.items():
+    for pair in sorted(hall_types):
+        expected = EXPECTED_N6_FAMILIES[pair]
         cases = nodes = max_depth = 0
         minimum: F | None = None
         for row_support, column_support, expression in n6_family_expressions(*pair, variables):
@@ -493,7 +533,10 @@ def audit_n6_scalars() -> dict[str, str]:
     return {"energy_gap": str(energy_gap), "large_gap": str(large_gap)}
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="emit the exact audit result as JSON")
+    arguments = parser.parse_args(argv)
     require(sys.version_info >= (3, 10), "Python 3.10 or newer is required")
     result = {
         "upstream_commit": UPSTREAM_COMMIT,
@@ -507,7 +550,19 @@ def main() -> None:
             "bridges": audit_n7_bridges(),
         },
     }
-    print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+    if arguments.json:
+        print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+        return
+    n6_two_sided = sum(family["polynomials"] for family in result["n6"]["two_sided"].values())
+    n6_one_sided = sum(len(family) for family in result["n6"]["one_sided"].values())
+    n7_scalars = result["n7"]["scalars"]
+    print(f"n=6 audit: {n6_two_sided} four-variable and {n6_one_sided} univariate certificates passed")
+    print(
+        f"n=7 audit: {n7_scalars['ordinary_cases']} ordinary margins, "
+        f"{n7_scalars['mixed_distinct_margins']} distinct mixed margins for "
+        f"{n7_scalars['mixed_configurations']} sign configurations, and "
+        f"{len(result['n7']['bridges'])} bridge trees passed"
+    )
     print("INDEPENDENT SYMPY/NUMPY N=6,7 AUDIT CERTIFIED")
 
 

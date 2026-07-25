@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 from fractions import Fraction as F
@@ -18,6 +19,7 @@ from pathlib import Path
 
 
 HERE = Path(__file__).resolve().parent
+PRIMARY = HERE / "verify_dittert_n6_n7.py"
 sys.path.insert(0, str(HERE))
 
 import verify_dittert_n6_n7 as verifier  # noqa: E402
@@ -59,11 +61,21 @@ class FormulaAndCompletenessTests(unittest.TestCase):
         )
 
     def test_published_family_counts_are_complete(self) -> None:
+        n6_hall_types = {
+            (a, b)
+            for a in range(1, 6)
+            for b in range(a, 6)
+            if 6 - a - b >= 1
+        }
         self.assertEqual(
             sum(stats.polynomials for stats in verifier.EXPECTED_N6_TWO_SIDED.values()),
             98,
         )
-        self.assertEqual(set(verifier.EXPECTED_N7_ALTERNATIVES), {(1, 5), (2, 4), (3, 3)})
+        self.assertEqual(set(verifier.EXPECTED_N6_TWO_SIDED), n6_hall_types)
+        self.assertEqual(
+            set(verifier.EXPECTED_N7_ALTERNATIVES),
+            {(a, 6 - a) for a in range(1, 4)},
+        )
         self.assertEqual(set(verifier.EXPECTED_N6_ONE_SIDED_SMALL), {1, 2, 3, 4, 5})
 
     def test_n7_symbolic_degrees(self) -> None:
@@ -86,6 +98,58 @@ class FormulaAndCompletenessTests(unittest.TestCase):
                 verifier.verify_n6()
         finally:
             verifier.GAMMA6 = original
+
+    def test_omitted_n7_bridge_case_is_rejected(self) -> None:
+        marker = "def verify_n7() -> dict[str, Any]:\n"
+        replacement = "EXPECTED_N7_ALTERNATIVES.pop((3, 3))\n\n\n" + marker
+        self._require_source_mutation_rejected(
+            marker,
+            replacement,
+            "7",
+            "n=7 single-bridge case set incomplete",
+        )
+
+    def test_omitted_n6_hall_type_is_rejected(self) -> None:
+        marker = "def verify_n6_two_sided() -> dict[str, Any]:\n"
+        replacement = "EXPECTED_N6_TWO_SIDED.pop((2, 3))\n\n\n" + marker
+        self._require_source_mutation_rejected(
+            marker,
+            replacement,
+            "6",
+            "n=6 two-sided Hall-type set incomplete",
+        )
+
+    def test_deep_n7_box_mutation_is_rejected(self) -> None:
+        self._require_source_mutation_rejected(
+            "N7_BOX = F(3, 20)",
+            "N7_BOX = F(4, 20)",
+            "7",
+            "n=7 large-entropy minimum mismatch",
+        )
+
+    def _require_source_mutation_rejected(
+        self,
+        old: str,
+        new: str,
+        dimension: str,
+        expected_error: str,
+    ) -> None:
+        source = PRIMARY.read_text(encoding="utf-8")
+        self.assertEqual(source.count(old), 1)
+        with tempfile.TemporaryDirectory(prefix="dittert-n6-n7-test-") as temporary:
+            mutant = Path(temporary) / PRIMARY.name
+            mutant.write_text(source.replace(old, new), encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, "-I", "-B", str(mutant), "--dimension", dimension],
+                cwd=temporary,
+                check=False,
+                text=True,
+                capture_output=True,
+                timeout=120,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn(expected_error, completed.stderr)
+        self.assertNotIn("CERTIFIED", completed.stdout)
 
 
 class ExecutionSafetyTests(unittest.TestCase):
@@ -126,10 +190,23 @@ class ExecutionSafetyTests(unittest.TestCase):
         self.assertEqual(json.loads(ordinary.stdout), json.loads(optimized.stdout))
 
     def test_completion_banner_matches_selected_dimension(self) -> None:
+        n6_result = {
+            "two_sided": {"family": {"polynomials": 98}},
+            "one_sided": {str(index): {"small": {}, "large": {}} for index in range(5)},
+        }
+        n7_result = {
+            "ordinary_cases": 6,
+            "mixed_configurations": 6,
+            "mixed_distinct_margins": 5,
+            "single_bridge_trees": {str(index): {} for index in range(3)},
+        }
         cases = {
-            "6": ({"n6": {}}, "EXACT N=6 RECONSTRUCTION CERTIFIED"),
-            "7": ({"n7": {}}, "EXACT N=7 RECONSTRUCTION CERTIFIED"),
-            "all": ({"n6": {}, "n7": {}}, "EXACT N=6,7 RECONSTRUCTION CERTIFIED"),
+            "6": ({"n6": n6_result}, "EXACT N=6 RECONSTRUCTION CERTIFIED"),
+            "7": ({"n7": n7_result}, "EXACT N=7 RECONSTRUCTION CERTIFIED"),
+            "all": (
+                {"n6": n6_result, "n7": n7_result},
+                "EXACT N=6,7 RECONSTRUCTION CERTIFIED",
+            ),
         }
         for selection, (result, expected) in cases.items():
             with self.subTest(selection=selection):
