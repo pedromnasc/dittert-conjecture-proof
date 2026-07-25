@@ -68,7 +68,8 @@ jobs:
         run: sha256sum -c SHA256SUMS
 
       - name: Compile n=6 Python sources
-        run: python -m py_compile n6/*.py
+        working-directory: n6
+        run: python -m py_compile *.py
 
       - name: Verify the closed n=6 subcases
         working-directory: n6
@@ -82,6 +83,7 @@ jobs:
           python -I verify_three_zero_independent.py
           python -O -I verify_three_zero_independent.py
           python -I test_rejects_corrupt_three_zero_independent.py
+          python -I test_integral_gram.py
           python -I verify_symmetric_subcase.py
 
       - name: Verify n=8 package integrity

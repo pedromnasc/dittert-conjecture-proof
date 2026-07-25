@@ -1,3 +1,4 @@
+# Scope: exact certificate archives only; n6 remains an active search directory.
 e2a3bdb67a302a91d01a9e59298d66cb1088e50ee54743d8dc60ece4a9ebf72f  seven_parameter_exact_certificate.npz
 670df964bfd2b9319cf576093626e373029faa0fbf3dd37022f848e5d65e3765  three_zero_l_shape_exact_certificate.npz
 5d81810b5fec674de4298dbf9b172925967c197c2fb0b99c369e88ceb580c8d1  three_zero_exceptional_ordinary_exact_certificate.npz

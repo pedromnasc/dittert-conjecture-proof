@@ -53,6 +53,13 @@ def invoke(
         path = temporary / f"{label}-{index}.npz"
         np.savez_compressed(path, **payloads[name])
         paths.append(path)
+    return invoke_paths(directory, paths)
+
+
+def invoke_paths(
+    directory: Path,
+    paths: list[Path],
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             sys.executable,
@@ -161,6 +168,17 @@ def main() -> None:
                 candidate,
                 "nonpositive residual",
             )
+
+        duplicate = temporary / "duplicate-l-shape.npz"
+        np.savez_compressed(duplicate, **payloads[ARCHIVES[0]])
+        completed = invoke_paths(directory, [duplicate, duplicate])
+        expected_error = "the two expected three-zero cases were not both checked"
+        if completed.returncode == 0:
+            raise AssertionError("the verifier accepted one family twice")
+        if SUCCESS in completed.stdout:
+            raise AssertionError("duplicate families printed the success marker")
+        if expected_error not in completed.stderr:
+            raise AssertionError(completed.stdout + completed.stderr)
 
     print("INT32 EQUALIZED THREE-ZERO CERTIFICATES ACCEPTED")
     print("STRUCTURAL AND COEFFICIENT CORRUPTIONS REJECTED")

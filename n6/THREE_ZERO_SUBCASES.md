@@ -159,6 +159,7 @@ python3 -I n6/test_rejects_corrupt_three_zero.py
 python3 -I n6/verify_three_zero_independent.py
 python3 -O -I n6/verify_three_zero_independent.py
 python3 -I n6/test_rejects_corrupt_three_zero_independent.py
+python3 -I n6/test_integral_gram.py
 ```
 
 The exact verifiers' final lines are

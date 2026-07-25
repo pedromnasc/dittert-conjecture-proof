@@ -8,9 +8,6 @@ from pathlib import Path
 
 import numpy as np
 
-import search_three_zero_equalized_sos_n6 as base
-import search_three_zero_independent_sos_n6 as search
-
 
 def integral_gram(factor: np.ndarray) -> np.ndarray:
     if factor.size == 0:
@@ -19,10 +16,14 @@ def integral_gram(factor: np.ndarray) -> np.ndarray:
     bound = maximum * maximum * factor.shape[1]
     if bound > np.iinfo(np.int64).max:
         return factor.astype(object) @ factor.astype(object).T
-    return factor @ factor.T
+    factor64 = factor.astype(np.int64, copy=False)
+    return factor64 @ factor64.T
 
 
 def main() -> None:
+    import search_three_zero_equalized_sos_n6 as base
+    import search_three_zero_independent_sos_n6 as search
+
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)

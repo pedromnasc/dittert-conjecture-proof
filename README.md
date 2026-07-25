@@ -87,6 +87,7 @@ python3 -I verify_three_zero_equalized.py
 python3 -I test_rejects_corrupt_three_zero.py
 python3 -I verify_three_zero_independent.py
 python3 -I test_rejects_corrupt_three_zero_independent.py
+python3 -I test_integral_gram.py
 python3 -I verify_symmetric_subcase.py
 
 # n=8: check integrity, run two independent exact verifiers, and test them
