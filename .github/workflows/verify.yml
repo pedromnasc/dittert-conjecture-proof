@@ -86,6 +86,23 @@ jobs:
           python -I test_integral_gram.py
           python -I verify_symmetric_subcase.py
 
+      - name: Verify attributed n=6,7 reconstruction integrity
+        working-directory: n6-n7
+        run: sha256sum -c SHA256SUMS
+
+      - name: Verify and test the attributed n=6,7 reconstruction
+        working-directory: n6-n7
+        run: |
+          python -m py_compile *.py
+          python -I verify_dittert_n6_n7.py
+          python -O -I verify_dittert_n6_n7.py
+          python -I test_n6_n7_package.py
+
+      - name: Run the separate n=6,7 SymPy and NumPy audit
+        if: matrix.python-version == '3.12'
+        working-directory: n6-n7
+        run: python -I audit_dittert_n6_n7_sympy.py
+
       - name: Verify n=8 package integrity
         working-directory: n8
         run: sha256sum -c SHA256SUMS

@@ -4,8 +4,10 @@
 
 > **Status:** These are exact, reproducible working proofs. They have not yet
 > undergone formal peer review. This repository covers `n=4,5` and
-> `n=8,9,10,11,12,13,14,15,16`; it does not by itself settle dimensions
-> `6,7`.
+> `n=8,9,10,11,12,13,14,15,16`. It also contains an attributed reconstruction
+> and exact audit of Hongyuan Lu's proof candidate for `n=6,7`; that package is
+> kept in a distinct, under-review category and is not claimed here as an
+> unrelated independent proof.
 
 For a nonnegative `n x n` matrix `A` whose entries sum to `n`, define
 
@@ -33,14 +35,16 @@ Author: **Pedro Paulo Marques do Nascimento** (`pedromnasc`).
 | --- | --- | --- |
 | `n=4` | [PDF](n4/dittert_n4_exact_proof.pdf) · [LaTeX](n4/dittert_n4_exact_proof.tex) | [Independent audit report](n4/AUDIT_REPORT.md) · [bundle README](n4/README.md) |
 | `n=5` | [PDF](n5/dittert_n5_exact_proof.pdf) · [LaTeX](n5/dittert_n5_exact_proof.tex) | [exact verifier and reproduction guide](n5/README.md) |
+| `n=6,7` *(attributed reconstruction)* | [PDF](n6-n7/dittert_n6_n7_reconstruction.pdf) · [LaTeX](n6-n7/dittert_n6_n7_reconstruction.tex) | [two exact implementations and status](n6-n7/README.md) · [attribution and source pin](n6-n7/ATTRIBUTION.md) |
 | `n=8` | [PDF](n8/dittert_n8_exact_proof_2026-07-23.pdf) · [LaTeX](n8/dittert_n8_exact_proof_2026-07-23.tex) | [two exact verifiers and reproduction guide](n8/README.md) · [source notes](n8/SOURCE_NOTES.md) |
 | `n=9` | [PDF](n9/dittert_n9_exact_proof_2026-07-23.pdf) · [LaTeX](n9/dittert_n9_exact_proof_2026-07-23.tex) | [two exact verifiers and reproduction guide](n9/README.md) · [source notes](n9/SOURCE_NOTES.md) |
 | `n=10` | [PDF](n10/dittert_n10_exact_proof_2026-07-23.pdf) · [LaTeX](n10/dittert_n10_exact_proof_2026-07-23.tex) | [two exact verifiers and reproduction guide](n10/README.md) · [source notes](n10/SOURCE_NOTES.md) |
 | `n=11,12,13` | [PDF](n11-n13/dittert_n11_n13_exact_proof_2026-07-23.pdf) · [LaTeX](n11-n13/dittert_n11_n13_exact_proof_2026-07-23.tex) | [exact verifier and independent-audit guide](n11-n13/README.md) |
 | `n=14,15,16` | [PDF](n14-n16/dittert_n14_n16_proof_2026-07-23.pdf) · [LaTeX](n14-n16/dittert_n14_n16_proof_2026-07-23.tex) | [reproduction guide](n14-n16/README.md) · [source and citation notes](n14-n16/SOURCE_NOTES.md) |
 
-The unresolved `n=6` directory contains proof-search material rather than a
-full certificate. It now includes an [exactly closed seven-parameter
+The separate `n6` directory contains the repository's earlier, independently
+developed proof-search material rather than the attributed reconstruction
+above. It includes an [exactly closed seven-parameter
 two-zero family](n6/SEVEN_PARAMETER_SUBCASE.md), its [exact SOS
 verifier](n6/verify_seven_parameter.py), [exact certificates for all three
 complete three-zero pattern types](n6/THREE_ZERO_SUBCASES.md), the earlier
@@ -90,6 +94,14 @@ python3 -I test_rejects_corrupt_three_zero_independent.py
 python3 -I test_integral_gram.py
 python3 -I verify_symmetric_subcase.py
 
+# n=6,7: attributed reconstruction of Lu's candidate and independent audit
+cd ../n6-n7
+sha256sum -c SHA256SUMS
+python3 -I verify_dittert_n6_n7.py
+python3 -O -I verify_dittert_n6_n7.py
+python3 -I test_n6_n7_package.py
+python3 -I audit_dittert_n6_n7_sympy.py
+
 # n=8: check integrity, run two independent exact verifiers, and test them
 cd ../n8
 sha256sum -c SHA256SUMS
@@ -133,10 +145,12 @@ The expected final status is `CERTIFIED` for each `n=4` verifier, the `n=5`
 verifier, and the primary `n=8`, `n=9`, and `n=10` verifiers;
 `SEVEN-PARAMETER TWO-ZERO FAMILY CERTIFIED`, `TWO EQUALIZED THREE-ZERO
 FAMILIES CERTIFIED`, `INDEPENDENT THREE-ZERO FAMILY CERTIFIED`, and `SYMMETRIC
-TWO-ZERO SUBCASE CERTIFIED` for the `n=6` subcase checks; `INDEPENDENT AUDIT
-CERTIFIED` for the independent `n=8`, `n=9`, and `n=10` verifiers and each
-SymPy audit; and `ALL CASES CERTIFIED` for each multi-dimension primary
-verifier. No
+TWO-ZERO SUBCASE CERTIFIED` for the `n=6` subcase checks;
+`EXACT N=6,7 RECONSTRUCTION CERTIFIED` and
+`INDEPENDENT SYMPY/NUMPY N=6,7 AUDIT CERTIFIED` for the attributed package;
+`INDEPENDENT AUDIT CERTIFIED` for the independent `n=8`, `n=9`, and `n=10`
+verifiers and each SymPy audit; and `ALL CASES CERTIFIED` for each
+multi-dimension primary verifier. No
 floating-point value is used in a correctness decision. The `n=8`, `n=9`, and `n=10`
 packages use only the Python standard library and test identical behavior
 under Python's optimized mode.
@@ -149,6 +163,7 @@ inequalities. They do not reprove the published structural theorems used in
 the reductions. Those dependencies and citations are identified in the proof
 notes, the [`n=4` audit report](n4/AUDIT_REPORT.md), the
 [`n=5` proof note](n5/dittert_n5_exact_proof.tex), the
+[`n=6,7` reconstruction and attribution record](n6-n7/README.md), the
 [`n=8` proof note](n8/dittert_n8_exact_proof_2026-07-23.tex), the
 [`n=9` proof note](n9/dittert_n9_exact_proof_2026-07-23.tex), the
 [`n=10` proof note](n10/dittert_n10_exact_proof_2026-07-23.tex), the

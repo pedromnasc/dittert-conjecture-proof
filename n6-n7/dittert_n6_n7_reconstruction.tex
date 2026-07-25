@@ -1,0 +1,1237 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=28mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Rge}{\mathbb R_{\ge0}}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\Per}{\operatorname{per}}
+\newcommand{\Capacity}{\operatorname{Cap}}
+\newcommand{\e}{\mathrm e}
+
+\title{Dittert's Conjecture in Dimensions Six and Seven:\\
+An Attributed Exact Reconstruction and Audit}
+\author{Pedro Paulo Marques do Nascimento}
+\date{25 July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We reconstruct the dimension-six and dimension-seven portions of Hongyuan
+Lu's July 2026 computer-assisted proof candidate for Dittert's conjecture.
+The mathematical architecture, dimension-specific reductions, constants, and
+finite certificate families are due to Lu and are cited to an immutable source
+commit.  Our contribution is a focused exposition, two newly written exact
+implementations, adversarial tests, and an explicit account of the boundary
+between human reasoning and machine verification.  The standard-library
+checker and a separate SymPy/NumPy checker reproduce all $98$ four-variable
+and ten univariate dimension-six certificates and all three dimension-seven
+Bernstein trees.  This document is a reproducible working proof, not a claim
+of priority over Lu and not a substitute for journal refereeing.
+\end{abstract}
+
+\begin{quote}
+\textbf{Attribution notice.}
+The proof strategy reconstructed below was first made public by Hongyuan Lu
+in \emph{Dittert's Conjecture in Dimensions Six through Fifteen: An Exact
+Computer-Assisted Proof}, revision 2.0 \cite{Lu2026}.  This note follows that
+strategy and must be read as an attributed adaptation and audit.  It is not
+presented as an unrelated independent discovery.  Expository text and
+software in this package were newly written for the present repository.
+\end{quote}
+
+\section{Problem, provenance, and result}
+
+For $A=(a_{ij})\in\Rge^{n\times n}$, write
+\[
+ r_i=\sum_j a_{ij},\qquad c_j=\sum_i a_{ij},\qquad
+ \Phi(A)=\prod_i r_i+\prod_j c_j-\Per(A).
+\]
+Let
+\[
+ K_n=\left\{A\in\Rge^{n\times n}:\sum_{i,j}a_{ij}=n\right\},
+ \qquad U_n=\frac1n\1\1^{\mathsf T},
+ \qquad \gamma_n=\frac{n!}{n^n}.
+\]
+Dittert's conjecture says that $U_n$ is the unique maximizer of $\Phi$ on
+$K_n$.  On the doubly stochastic polytope this reduces to the van der
+Waerden permanent theorem \cite{Egorychev1981,Falikman1981}.
+Cheon and Wanless survey earlier partial results and establish several
+structural reductions for this extremal problem \cite{CheonWanless2012}.
+
+\begin{theorem}[Reconstructed dimension-six and dimension-seven result]
+\label{thm:main}
+For $n\in\{6,7\}$ and $A\in K_n$,
+\[
+ \Phi(A)\le 2-\gamma_n.
+\]
+Equality occurs only for $A=U_n$.
+\end{theorem}
+
+The proof has two independent branches.  Section~\ref{sec:interior}
+classifies positive global maximizers.  The remaining sections exclude a
+boundary global maximizer by dilating it to dominate a doubly stochastic
+matrix with a forced Hall zero block.  Exact rational certificates close the
+finitely many estimates that remain after the analytic reduction.
+
+\subsection*{Source pin and scope of reconstruction}
+
+The source used here is Lu's public repository at commit
+\begin{center}
+\texttt{56397b70299278b338a286b90361180833dbf983}.
+\end{center}
+The complete provenance and licensing record is in
+\texttt{ATTRIBUTION.md}.  In particular, the following are Lu's
+contributions: the complement-minor entropy architecture, the single-bridge
+dimension-seven squeeze, the dimension-six core-marginal reduction, the
+two-level extremal lemma as used here, the numerical constants, and the
+finite polynomial families.  Our checkers reconstruct rather than import
+Lu's executable code.
+
+\section{Positive global maximizers}\label{sec:interior}
+
+This branch is dimension-free.  It is included to avoid relying on the
+historical positive-support theorem of Hwang \cite{Hwang1986}.
+
+Choose two columns $u,v$ of a positive $A\in K_n$ and replace them by
+\[
+ u(t)=(1-t)u+tv,\qquad v(t)=tu+(1-t)v.
+\]
+Write the resulting matrix as $A(t)$.
+
+\begin{lemma}[Flat pair averaging]
+\label{lem:flat}
+If $A$ is a positive global maximizer, then
+$\Phi(A(t))=\Phi(A)$ for every real $t$.
+The analogous assertion holds for two rows.
+\end{lemma}
+
+\begin{proof}
+For $t$ in a neighborhood of zero the path is feasible.  Row sums do not
+change, while both the column-product term and the permanent are polynomials
+of degree at most two in $t$.  Interchanging the two columns replaces $t$ by
+$1-t$, so
+\[
+ \Phi(A(t))=\Phi(A)+\lambda t(1-t)
+\]
+for some $\lambda$.  The derivative at the interior local maximum $t=0$ is
+zero, hence $\lambda=0$.  The resulting polynomial identity holds for every
+real $t$.
+\end{proof}
+
+\begin{lemma}[Strict local maximality of $U_n$]
+\label{lem:hessian}
+The Hessian of $\Phi$ at $U_n$ is negative definite on the tangent space
+$\sum_{i,j}x_{ij}=0$.
+\end{lemma}
+
+\begin{proof}
+Let $X=(x_{ij})$ be tangent, put
+\[
+ u_i=\sum_jx_{ij},\qquad v_j=\sum_ix_{ij},\qquad
+ Q=\sum_{i,j}x_{ij}^2,\qquad R_2=\sum_i u_i^2,\qquad C_2=\sum_jv_j^2,
+\]
+and set $c_n=(n-2)!/n^{n-2}$.  Direct differentiation gives
+\[
+ \left.\frac{d^2}{dt^2}\Phi(U_n+tX)\right|_{t=0}
+ =-(1-c_n)(R_2+C_2)-c_nQ.
+\]
+Indeed, the two product terms contribute $-R_2-C_2$, whereas the
+second permanent derivative is
+\[
+ c_n\sum_{\substack{i\ne k\\j\ne\ell}}x_{ij}x_{k\ell}
+ =c_n(Q-R_2-C_2).
+\]
+The first derivative vanishes on the tangent space.  Since $c_n>0$, the
+displayed quadratic form is strictly negative for $X\ne0$.
+\end{proof}
+
+\begin{theorem}[Interior classification]
+\label{thm:interior}
+Every positive global maximizer on $K_n$ is $U_n$.
+\end{theorem}
+
+\begin{proof}
+Repeatedly average column pairs according to a cyclic schedule containing
+every pair.  The variance of the columns about their mean drops by half the
+squared distance of the averaged pair, so the columns converge to their
+common mean.  Lemma~\ref{lem:flat} keeps every iterate at the global maximum.
+Repeat with rows; the limit is $U_n$.
+
+Lemma~\ref{lem:hessian} makes $U_n$ a strict local maximum.  Hence a constant-
+value averaging sequence converging to $U_n$ must equal $U_n$ after finitely
+many steps.  One averaging operation cannot carry a distinct maximizer to
+$U_n$: flatness would produce distinct points of equal value arbitrarily
+close to $U_n$.  Working backward through the finite row and column segments
+therefore gives $A=U_n$.
+\end{proof}
+
+\section{Deficits, Hall dilation, and stationarity}\label{sec:hall}
+
+Let $A$ be a global maximizer.  Since $U_n$ is feasible, write
+\[
+ R=\prod_i r_i=1-\rho,\qquad
+ C=\prod_j c_j=1-\sigma,\qquad
+ H=\Per(A)=\gamma_n-\delta.
+\]
+
+\begin{lemma}[Joint deficit budget]\label{lem:budget}
+One has
+\[
+ 0\le\delta\le\gamma_n,qquad \rho,\sigma\ge0,qquad
+ \rho+\sigma\le\delta.
+\]
+In particular all row and column sums are positive.
+\end{lemma}
+
+\begin{proof}
+AM--GM gives $R,C\le1$.  The maximality inequality
+$R+C-H\ge2-\gamma_n$ first gives $H\le\gamma_n$ and then
+$\rho+\sigma\le\delta$.  A zero line sum would make one of $\rho,\sigma$
+equal to one, impossible because $\delta\le\gamma_n<1$.
+\end{proof}
+
+For sets $I,J\subseteq[n]$, write
+$s_A(I,J)=\sum_{i\in I,j\in J}a_{ij}$.
+
+\begin{lemma}[Hall domination]\label{lem:hall}
+A nonnegative matrix $S$ dominates a doubly stochastic matrix entrywise if
+and only if
+\[
+ s_S(I,J)\ge |I|+|J|-n
+\]
+whenever $|I|+|J|>n$.  If equality holds for one pair, every dominated
+doubly stochastic $B$ satisfies $B[I^c,J^c]=0$.
+\end{lemma}
+
+\begin{proof}
+Use a source--row--column--sink network with unit capacities at the two outer
+layers and capacities $s_{ij}$ in the middle.  The displayed inequalities
+are exactly the min-cut conditions for a flow of value $n$.  For the equality
+statement put $p=|I|+|J|-n$.  Every doubly stochastic $B$ obeys
+\[
+ s_B(I,J)-s_B(I^c,J^c)=p.
+\]
+Since $s_B(I,J)\le s_S(I,J)=p$, both inequalities must be equalities.
+\end{proof}
+
+Define the maximal Hall deficit
+\begin{equation}\label{eq:tau}
+ \tau=\max\left\{0,
+ \max_{|I|+|J|>n}\left(1-
+ \frac{s_A(I,J)}{|I|+|J|-n}\right)\right\}.
+\end{equation}
+If $0<\tau<1$ and $(I,J)$ is a critical pair, then
+$S=A/(1-\tau)$ satisfies every Hall inequality and dominates a doubly
+stochastic $B$.  Put
+\begin{equation}\label{eq:abp}
+ a=|I^c|,qquad b=|J^c|,qquad p=n-a-b\ge1.
+\end{equation}
+Equality at the critical pair forces $B[I^c,J^c]=0$, and every zero of $A$
+is also a zero of $B$.
+
+If $\tau=0$, the dominated $B$ and $A$ have the same total mass, so $A=B$.
+For a boundary $A$, equation~\eqref{eq:kappa} would then give
+$H\ge\kappa_n>\gamma_n$, contradicting Lemma~\ref{lem:budget}.  Thus a
+boundary maximizer always has $\tau>0$.
+
+\subsection{Subset excess and a scalar exclusion}
+
+Suppose a set of $k$ rows has total $k+e$, where $e>0$.  Separate AM--GM on
+the set and its complement gives
+\[
+ 1-\rho\le
+ \left(1+\frac ek\right)^k
+ \left(1-\frac e{n-k}\right)^{n-k}.
+\]
+Writing $q=(k+e)/n$ and $q_0=k/n$, this is
+\begin{equation}\label{eq:KL}
+ nD(q_0\Vert q)\le-\log(1-\rho)
+ \le\frac{\rho}{1-\delta}.
+\end{equation}
+The integral identity
+\[
+ D(q_0\Vert q)=\int_{q_0}^q
+ \frac{u-q_0}{u(1-u)}\,du
+\]
+provides the dimension-specific constants below.
+
+For a critical pair define
+\[
+ e=\sum_{i\in I^c}r_i-a,qquad
+ f=\sum_{j\in J^c}c_j-b,qquad
+ x=s_A(I^c,J^c).
+\]
+Inclusion--exclusion and criticality give
+\begin{equation}\label{eq:critical}
+ p\tau=e+f-x\le e_++f_+.
+\end{equation}
+Consequently, if positive subset excesses satisfy
+$e_+^2\le\alpha_a\rho/(1-\delta)$ and
+$f_+^2\le\alpha_b\sigma/(1-\delta)$, then
+\begin{equation}\label{eq:tau-bound}
+ \tau^2\le\frac{\alpha_a+\alpha_b}{p^2}
+ \frac{\delta}{1-\delta}.
+\end{equation}
+
+We shall repeatedly use the following exact scalar consequence.  Suppose
+$\Per(B)\ge L$, equation~\eqref{eq:tau-bound} holds with coefficient $c$,
+and on the allowed interval
+\[
+ (1-t)^n\ge1-nt+\lambda t^2.
+\]
+Since $A\ge(1-\tau)B$ and
+$\delta\ge(1-\gamma_n)\tau^2/c$,
+\begin{equation}\label{eq:M2}
+ H-(1-\tau)^nL
+ \le -M_n^{(2)}(L,c,\lambda),
+\end{equation}
+where
+\[
+ M_n^{(2)}(L,c,\lambda)=
+ L-\gamma_n-
+ \frac{n^2L^2}{4\{\lambda L+(1-\gamma_n)/c\}}.
+\]
+Thus a positive $M_n^{(2)}$ excludes the configuration.
+
+\subsection{A normalized stationarity identity}
+
+Let $E$ be any block of entries of $A$, with total mass $m_E$, row masses
+$e_i$, and column masses $f_j$.  Multiply entries in $E$ by $t$ and then
+renormalize the whole matrix by $n/(n+(t-1)m_E)$.  Differentiating at the
+global maximum $t=1$ gives
+\begin{equation}\label{eq:block-variation}
+ 0=R\sum_i\frac{e_i}{r_i}
+ +C\sum_j\frac{f_j}{c_j}
+ -\sum_{\pi\in S_n}k_E(\pi)\prod_i a_{i,\pi(i)}
+ -m_E\Phi(A),
+\end{equation}
+where $k_E(\pi)$ is the number of entries of the permanent monomial lying in
+$E$.  All later stationarity formulas follow from this identity by specifying
+the block and the matching count.
+
+\section{Boundary exclusion in dimension seven}\label{sec:n7}
+
+Set
+\[
+ \gamma=\gamma_7=\frac{720}{117649},\qquad \eta=\frac1{47}.
+\]
+Equation~\eqref{eq:KL}, first with Pinsker localization and then with the
+sharper bound for $u(1-u)$ on the localized interval, yields
+\[
+ e^2\le\frac{\alpha_{7,k}\rho}{1-\delta},
+\]
+where
+\[
+ \alpha_{7,k}=
+ \begin{cases}
+ 14\left(\dfrac{k}{7}+\eta\right)
+ \left(1-\dfrac{k}{7}-\eta\right),&2k<7,\\[2mm]
+ \dfrac{2k(7-k)}7,&2k\ge7.
+ \end{cases}
+\]
+The exact localization checks are
+\[
+ \eta^2-\frac{\gamma}{14(1-\gamma)}
+ =\frac{23263}{1808073127}>0,
+ \qquad
+ \frac12-\frac37-\eta=\frac{33}{658}>0,
+\]
+and $\max_k\alpha_{7,k}=\alpha_{7,3}=53576/15463<7/2$.
+
+\subsection{Ordinary two-sided and sign-mixed cases}
+
+For $p\ge2$, equation~\eqref{eq:tau-bound} implies
+$\tau<5/24$.  On this interval
+\[
+ (1-t)^7\ge1-7t+\frac{329}{24}t^2.
+\]
+Substituting $L=L_{7,a,b}^{\sharp}$ and
+$c=(\alpha_{7,a}+\alpha_{7,b})/p^2$ into
+equation~\eqref{eq:M2} covers the six possible pairs.  The exact minimum is
+\[
+ \frac{217499955444827479495}
+ {21713873952987016007066496}>0,
+\]
+attained at $(a,b)=(1,1)$.  The checker enumerates all six cases rather than
+accepting this minimum as input.
+
+The remaining two-sided configurations have $p=1$, hence
+$(a,b)\in\{(1,5),(2,4),(3,3)\}$ after transposition.  If either $e\le0$ or
+$f\le0$ in equation~\eqref{eq:critical}, only one positive subset excess is
+needed.  Taking $T=3/20$, $\lambda=63/4$, and respectively
+$c=\alpha_{7,b}$ or $c=\alpha_{7,a}$ gives six more instances of
+equation~\eqref{eq:M2}.  Their exact minimum is
+\[
+ \frac{165035926385}{3897251304526692}>0.
+\]
+Thus only the single-bridge cases with $e,f>0$ remain among two-sided cuts.
+
+\subsection{One-sided cuts}\label{subsec:n7-one-sided}
+
+After transposition let $I=[7]$, let $J$ consist of $p=7-b$ columns, and
+write their total mass as $p(1-\tau)$.  These columns saturate the domination
+$B\le A/(1-\tau)$.  If $\beta$ is their average as probability columns, set
+\[
+ s=\sum_i\left(\beta_i-\frac17\right)^2,
+ \qquad D=1-\sum_i\frac{\beta_i}{r_i}.
+\]
+Applying equation~\eqref{eq:block-variation} to the selected columns gives
+\begin{equation}\label{eq:D7}
+ D\ge\frac{(1-\gamma)\tau}{1-\tau}>0.
+\end{equation}
+Every row sum exceeds $17/20$.  For $y_i=1-r_i^{-1}$, the identity
+\[
+ r-1-\log r=\int_0^{1-1/r}\frac{t}{(1-t)^2}\,dt
+\]
+therefore gives
+\[
+ \rho\ge\frac{(1-\gamma)(17/20)^2}{2}\sum_i y_i^2
+ >\frac13\sum_i y_i^2.
+\]
+The harmonic-mean inequality gives $\sum_i y_i\le0$, so Cauchy--Schwarz and
+equation~\eqref{eq:D7} yield
+\begin{equation}\label{eq:n7-energy}
+ \rho>\frac{(1-\gamma)^2\tau^2}{3(1-\tau)^2s}.
+\end{equation}
+
+At least one saturated column has squared displacement at least $s$.
+Lemma~\ref{lem:column-entropy}, equation~\eqref{eq:kappa}, and
+$A\ge(1-\tau)B$ imply
+\begin{equation}\label{eq:n7-one-lower}
+ H\ge(1-\tau)^7\max\{\kappa_7,\gamma\e^{s/2}\}.
+\end{equation}
+On the other hand $H\le\gamma-\rho$.
+
+Put $s_0=2\log(\kappa_7/\gamma)$.  When $s\le s_0$, completing the square
+using equation~\eqref{eq:n7-energy} reduces the contradiction to
+\[
+ \frac13(1-\gamma)^2\gamma-\frac{49}{2}\kappa_7^2
+ =\frac{22176489486262543850191055}
+ {20672701805255574480144334848}>0.
+\]
+When $s\ge s_0$, use $\e^{s/2}\ge1+s/2$ and AM--GM in
+equation~\eqref{eq:n7-energy}.  It suffices on $0\le t\le3/20$ to prove
+\begin{equation}\label{eq:W7}
+ W(t)=\frac23(1-\gamma)^2(1-t)^6
+ -\gamma(7-21t+35t^2)^2>0.
+\end{equation}
+All degree-six Bernstein coefficients on that interval are positive; the
+smallest is
+\[
+ \frac{155130361249919329}{1328763571296000000}.
+\]
+Both regimes contradict the pair of upper and lower bounds, excluding every
+one-sided critical cut.
+
+\subsection{Single-bridge stationarity and entropy}
+
+Now let $(a,b)$ be one of $(1,5),(2,4),(3,3)$ and assume $e,f>0$.  Put
+\[
+ t=e+f,qquad m=7-a=b+1,qquad \ell=7-b=a+1,qquad d=a.
+\]
+Localization gives $0<e,f<3/20$.  Define
+\[
+ P_a(e)=\left(1+\frac ea\right)^a
+ \left(1-\frac e{7-a}\right)^{7-a},
+ \quad
+ P_b(f)=\left(1+\frac fb\right)^b
+ \left(1-\frac f{7-b}\right)^{7-b}.
+\]
+Let $P=R$, $Q=C$, and set
+\[
+ u_r=P_a(e)-P,\quad u_c=P_b(f)-Q,\quad
+ D_0=2-P_a(e)-P_b(f),\quad K=\gamma-D_0,\quad u=\delta-D_0.
+\]
+Separate AM--GM in the row and column groups gives
+\begin{equation}\label{eq:n7-u}
+ u\ge u_r+u_c\ge0,qquad H=K-u.
+\end{equation}
+
+Let $\xi$ and $\zeta$ be the row and column marginals of the mass-one core
+$B[I,J]$, and put
+\[
+ s_I=\sum_{i\in I}\left(\xi_i-\frac1m\right)^2,
+ \quad
+ s_J=\sum_{j\in J}\left(\zeta_j-\frac1\ell\right)^2,
+ \quad s=s_I+s_J.
+\]
+Also define reciprocal variances
+\[
+ V_I=\sum_{i\in I}\left(\frac1{r_i}
+ -\frac1m\sum_{h\in I}\frac1{r_h}\right)^2,
+\]
+and similarly $V_J$.
+
+\begin{lemma}[Conditional product energy]\label{lem:conditional-energy}
+One has $V_I\le3u_r$ and $V_J\le3u_c$.
+\end{lemma}
+
+\begin{proof}
+For positive numbers $z_i$ of mean $\mu$, put $y_i=1-\mu/z_i$.  Integrating
+$t/(1-t)^2$ on either side of zero and using $z_i\ge17/20$ gives
+\[
+ \frac{z_i}{\mu}-1-\log\frac{z_i}{\mu}
+ \ge\frac{(17/20)^2}{2}
+ \left(\frac1{z_i}-\frac1\mu\right)^2.
+\]
+Apply this to both row groups.  Variance is minimized at the mean reciprocal,
+so
+\[
+ \log\frac{P_a(e)}P\ge\frac{(17/20)^2}{2}V_I.
+\]
+Because $P\ge1-\gamma$ and
+$(1-\gamma)(17/20)^2/2>1/3$,
+$u_r=P(\exp(\log(P_a/P))-1)\ge V_I/3$.  The column argument is identical.
+\end{proof}
+
+Put $\theta=1-\tau$.  The doubly stochastic cut identity gives mass one to
+$B[I,J]$, while criticality gives the same mass to $A[I,J]/\theta$.
+Entrywise domination therefore forces the termwise saturation
+$B[I,J]=A[I,J]/\theta$.  Decompose
+$H=\sum_{k=0}^dH_k$, where $H_k$ uses $k$ entries of the opposite
+$a\times b$ block.  Applying equation~\eqref{eq:block-variation} to the core
+gives
+\begin{equation}\label{eq:n7-stationarity}
+ P\left(\sum_{i\in I}\frac{\xi_i}{r_i}-1\right)
+ +Q\left(\sum_{j\in J}\frac{\zeta_j}{c_j}-1\right)
+ =\frac{\tau H+\sum_{k\ge1}kH_k}{1-\tau}.
+\end{equation}
+Every matching of $B$ avoids the forced block.  Proposition
+\ref{prop:core-entropy} and termwise domination therefore give
+\begin{equation}\label{eq:n7-H0}
+ H_0\ge A_0\e^{s/2},qquad
+ A_0=L_{7,a,b}^{\sharp}(1-e-f)^7.
+\end{equation}
+Indeed, the direct termwise bound contains $\theta^7$ and
+$\theta=1-e-f+x\ge1-e-f$.
+
+Define
+\begin{equation}\label{eq:Bcal}
+ \mathcal B=
+ P_a(e)\frac{e}{m-e}+P_b(f)\frac{f}{\ell-f}
+ -\frac{(e+f+d)K-dA_0}{1-e-f}.
+\end{equation}
+
+\begin{lemma}[Stationarity--entropy squeeze]\label{lem:n7-squeeze}
+If $\mathcal B>0$, then
+\[
+ su\ge\frac{\mathcal B^2}{3}.
+\]
+In every case,
+\[
+ su\le\frac{(K-A_0)^2}{2A_0}.
+\]
+\end{lemma}
+
+\begin{proof}
+The harmonic-mean inequality and Cauchy--Schwarz give
+\[
+ \sum_{i\in I}\frac{\xi_i}{r_i}-1
+ \ge\frac{e}{m-e}-\sqrt{s_IV_I},
+\]
+and the analogous column estimate.  Since
+$\sum kH_k\le d(H-H_0)$, the right side of
+equation~\eqref{eq:n7-stationarity} is at most
+\[
+ \frac{(e+f+d)(K-u)-dA_0}{1-e-f}.
+\]
+To justify this replacement, $((\tau+d)H-dH_0)/(1-\tau)$ is increasing in
+$\tau$, because its derivative has numerator $(1+d)H-dH_0>0$; now use
+$\tau=e+f-x\le e+f$.
+Substitute $P=P_a-u_r$, $Q=P_b-u_c$.  With
+\[
+ E=\frac e{m-e},\qquad F=\frac f{\ell-f},\qquad
+ c=\frac{e+f+d}{1-e-f},
+\]
+one has $c\ge\max\{E,F\}$ and $u\ge u_r+u_c$.  Thus the coefficients of
+$u_r,u_c$ are nonnegative, yielding
+\[
+ \mathcal B\le\sqrt{s_IV_I}+\sqrt{s_JV_J}
+ \le\sqrt{3s(u_r+u_c)}\le\sqrt{3su}.
+\]
+This is the lower bound.  Equations~\eqref{eq:n7-u} and
+\eqref{eq:n7-H0} give
+$K-u\ge A_0(1+s/2)$, hence
+\[
+ su\le\frac{2u(K-A_0-u)}{A_0}
+ \le\frac{(K-A_0)^2}{2A_0}.
+\]
+\end{proof}
+
+\subsection{Exact bivariate alternative}
+
+On the larger square $\mathcal Q=[0,3/20]^2$, all factors in
+\[
+ \Delta=(m-e)(\ell-f)(1-e-f)
+\]
+are positive.  Put
+\[
+ \mathcal G=A_0-K,qquad \mathcal N=\Delta\mathcal B,
+\]
+\begin{equation}\label{eq:F7}
+ \mathcal F=2A_0\mathcal N^2
+ -3(K-A_0)^2\Delta^2.
+\end{equation}
+These are rational polynomials.  If $\mathcal G>0$, then
+$H\ge A_0>K\ge H$, a contradiction.  If $\mathcal N>0$ and
+$\mathcal F>0$, the two bounds in Lemma~\ref{lem:n7-squeeze} contradict
+one another.
+
+The exact verifier proves, on every point of $\mathcal Q$, the alternative
+\[
+ \mathcal G>0\quad\text{or}\quad
+ (\mathcal N>0\text{ and }\mathcal F>0).
+\]
+It converts the three polynomials to tensor Bernstein form and bisects
+alternating coordinate directions until one branch is coefficientwise
+positive.  The complete trees are
+\[
+\begin{array}{c@{\qquad}rrrr}
+\toprule
+(a,b)&\text{nodes}&\mathcal G\text{-leaves}&
+(\mathcal N,\mathcal F)\text{-leaves}&\text{depth}\\
+\midrule
+(1,5)&39&10&10&8\\
+(2,4)&35&9&9&6\\
+(3,3)&47&11&13&8\\
+\bottomrule
+\end{array}
+\]
+Every terminal coefficient is a strictly positive rational.  Together with
+the preceding subsections this excludes every boundary global maximizer in
+dimension seven.
+
+\section{Permanent estimates from stable capacity}\label{sec:capacity}
+
+This section records the permanent inequalities needed in dimensions six and
+seven.  The derivative-capacity mechanism is due to Gurvits
+\cite{Gurvits2008}; we include the reduction so that the constants used later
+are checkable.
+
+For a homogeneous real-stable polynomial $p$ of degree $m$ in $m$ variables
+with nonnegative coefficients, define
+\[
+ \Capacity(p)=\inf_{x_1,\dots,x_m>0}
+ \frac{p(x_1,\dots,x_m)}{x_1\cdots x_m},
+ \qquad
+ G(d)=\left(\frac{d-1}{d}\right)^{d-1},
+\]
+with $G(1)=1$.  Also put $v_m=m!/m^m$ and $v_0=1$.
+
+\begin{lemma}[Derivative-capacity step]\label{lem:capacity-step}
+If $d=\deg_{x_m}p\ge1$ and
+\[
+ q=\left.\partial_{x_m}p\right|_{x_m=0},
+\]
+then $\Capacity(q)\ge G(d)\Capacity(p)$.
+Consequently the coefficient of $x_1\cdots x_m$ is at least
+$v_m\Capacity(p)$.
+\end{lemma}
+
+\begin{proof}
+Fix the first $m-1$ variables positively.  Stability and real coefficients
+make the resulting univariate polynomial have only nonpositive real roots.
+For
+\[
+ f(t)=f(0)\prod_{h=1}^d(1+\lambda_ht),\qquad \lambda_h\ge0,
+\]
+AM--GM and the choice
+$t=d/((d-1)\sum_h\lambda_h)$ give
+\[
+ f'(0)\ge G(d)\inf_{t>0}\frac{f(t)}t.
+\]
+The cases $f(0)=0$ follow by factoring the power of $t$.  Divide by the
+remaining variables and take their infimum.  Iterated coefficient extraction
+contributes at least $G(m)G(m-1)\cdots G(1)=v_m$.
+\end{proof}
+
+For a doubly stochastic $B=(b_{ij})$, consider
+\[
+ P_B(x)=\prod_{i=1}^n\left(\sum_jb_{ij}x_j\right).
+\]
+Weighted AM--GM gives $P_B(x)\ge x_1\cdots x_n$, with equality at $x=\1$,
+so $\Capacity(P_B)=1$.
+
+\begin{proposition}[Rectangular zero block]\label{prop:block}
+Suppose $B$ is doubly stochastic and contains an $a\times b$ zero block,
+where $a,b\ge1$ and $p=n-a-b\ge1$.  Then
+\[
+ \Per(B)\ge L_{n,a,b}^{\sharp}:=\frac{v_{n-a}v_{n-b}}{v_p}.
+\]
+\end{proposition}
+
+\begin{proof}
+Differentiate first in the $b$ column variables belonging to the zero block.
+Their successive degrees are at most
+$n-a,n-a-1,\ldots,p+1$.  Lemma~\ref{lem:capacity-step} contributes
+$v_{n-a}/v_p$.  Extracting the square-free coefficient in the remaining
+$n-b$ variables contributes $v_{n-b}$.  This constant is attained by the
+block-constant doubly stochastic matrix
+\[
+ \begin{pmatrix}
+  0_{a\times b}&(n-b)^{-1}J_{a,n-b}\\
+  (n-a)^{-1}J_{n-a,b}&
+  \dfrac{p}{(n-a)(n-b)}J_{n-a,n-b}
+ \end{pmatrix}.
+\]
+\end{proof}
+
+In particular, if a doubly stochastic matrix has any zero, placing a column
+containing a zero last in the capacity extraction gives
+\begin{equation}\label{eq:kappa}
+ \Per(B)\ge\kappa_n:=v_{n-1}G(n-1)>\gamma_n.
+\end{equation}
+This is a support-sensitive form of the boundary improvement studied by
+Knopp and Sinkhorn \cite{KnoppSinkhorn1982}.
+
+\subsection{Column and complementary-minor entropy}
+
+For a probability vector $q=(q_1,\ldots,q_m)$, define
+\[
+ s_m(q)=\sum_i\left(q_i-\frac1m\right)^2,
+\]
+\[
+ \Psi_m(q)=\sum_i(1-q_i)\log(1-q_i)
+ -m\left(1-\frac1m\right)\log\left(1-\frac1m\right),
+\]
+with $0\log0=0$.  Taylor's formula for
+$h(x)=(1-x)\log(1-x)$, using $h''(x)\ge1+x$, gives
+\begin{equation}\label{eq:Psi}
+ \Psi_m(q)\ge\left(\frac12+\frac1{3m}\right)s_m(q)
+ \ge\frac12s_m(q).
+\end{equation}
+
+\begin{lemma}[Column entropy]\label{lem:column-entropy}
+If $q$ is a column of a doubly stochastic $m\times m$ matrix $B$, then
+\[
+ \Per(B)\ge\gamma_m\exp\left(\frac{s_m(q)}2\right).
+\]
+\end{lemma}
+
+\begin{proof}
+Differentiate $P_B$ in the selected column and put that variable equal to
+zero.  If $L_i$ is the remaining part of row $i$, the derivative is
+$\sum_iq_i\prod_{k\ne i}L_k$.  Two weighted AM--GM applications show that
+its capacity is at least $\prod_i(1-q_i)^{1-q_i}$.  Square-free extraction
+then yields
+\[
+ \Per(B)\ge v_{m-1}\prod_i(1-q_i)^{1-q_i}.
+\]
+Equation~\eqref{eq:Psi} and $v_{m-1}G(m)=\gamma_m$ finish the proof.
+Zero coordinates follow by mixing with $U_m$ and taking a limit.
+\end{proof}
+
+\begin{lemma}[Complementary-minor entropy]\label{lem:minor-entropy}
+Let $q$ be one column of a doubly stochastic $m\times m$ matrix $M$, and
+let $d_i$ be the permanent obtained by deleting row $i$ and that column.
+Then
+\[
+ \prod_i d_i^{q_i}\ge v_m\exp(\Psi_m(q))
+ \ge v_m\exp\left\{\left(\frac12+\frac1{3m}\right)s_m(q)\right\}.
+\]
+Factors with exponent zero are omitted.
+\end{lemma}
+
+\begin{proof}
+For positive $M$ and arbitrary $t_i>0$, introduce
+\[
+ Q_t(x)=\sum_iq_it_i\prod_{k\ne i}L_k(x).
+\]
+It is stable because it is a derivative of a product of stable linear forms.
+Weighted AM--GM gives
+\[
+ \Capacity(Q_t)\ge
+ \prod_i t_i^{q_i}\prod_i(1-q_i)^{1-q_i}.
+\]
+Its square-free coefficient is $\sum_iq_it_id_i$, so
+\[
+ \sum_iq_it_id_i\ge
+ v_{m-1}\prod_i t_i^{q_i}\prod_i(1-q_i)^{1-q_i}.
+\]
+Take $t_i=d_i^{-1}$ on the support of $q$ and use
+$v_{m-1}G(m)=v_m$.  Regularization by
+$(1-\varepsilon)M+\varepsilon U_m$ handles zero entries.
+\end{proof}
+
+\begin{proposition}[Core entropy]\label{prop:core-entropy}
+Suppose $B$ has an $a\times b$ zero block and let $p=n-a-b\ge1$.  The
+opposite core has total mass $p$.  Divide its row and column marginals by
+$p$, obtaining probability vectors $\xi$ and $\eta$ of lengths
+$m=n-a$ and $\ell=n-b$.  Put
+$S_\xi=s_m(\xi)$ and $S_\eta=s_\ell(\eta)$.
+
+If $p=1$, then
+\[
+ \Per(B)\ge L_{n,a,b}^{\sharp}
+ \left(1+\left(\frac12+\frac1{3m}\right)S_\xi
+ +\left(\frac12+\frac1{3\ell}\right)S_\eta\right).
+\]
+If $p\ge2$, then
+\[
+ \Per(B)\ge L_{n,a,b}^{\sharp}
+ \left(1+\frac{p^2}{2(a^2+b^2)}(S_\xi+S_\eta)\right).
+\]
+\end{proposition}
+
+\begin{proof}
+When $p=1$, every perfect matching uses exactly one core edge.  Expanding on
+that edge, applying weighted AM--GM, and applying
+Lemma~\ref{lem:minor-entropy} to the two complementary sides gives the
+stronger exponential bound
+\[
+ L_{n,a,b}^{\sharp}
+ \exp\left\{\left(\frac12+\frac1{3m}\right)S_\xi
+ +\left(\frac12+\frac1{3\ell}\right)S_\eta\right\}.
+\]
+
+For $p\ge2$, select one of the $b$ columns in the zero block.  The same
+capacity extraction as Proposition~\ref{prop:block}, while retaining that
+column, gives $\Per(B)\ge L_{n,a,b}^{\sharp}\exp(\Psi_m(q))$.  The average
+of these $b$ column distributions is
+$(1-p\xi_i)/b$, whose squared displacement from uniformity is
+$p^2S_\xi/b^2$.  Convexity of $\Psi_m$ therefore yields
+\[
+ \log\frac{\Per(B)}{L_{n,a,b}^{\sharp}}
+ \ge\frac{p^2}{2b^2}S_\xi.
+\]
+Transposition gives $p^2S_\eta/(2a^2)$.  A weighted mean of the two bounds,
+followed by $\e^x\ge1+x$, proves the assertion.
+\end{proof}
+
+\section{Boundary exclusion in dimension six}\label{sec:n6}
+
+Write
+\[
+ \gamma=\gamma_6=\frac5{324},\qquad
+ \kappa=\kappa_6=\frac{6144}{390625},\qquad E_0=\frac{11}{50}.
+\]
+
+\begin{lemma}[Dimension-six localization]\label{lem:n6-localization}
+If a nonempty proper row set has total $k+e$, then
+\[
+ |e|^2\le\frac{15}{319}
+ <\left(\frac7{32}\right)^2
+ <E_0^2.
+\]
+The same holds for column sets.  In particular every row and column sum is
+strictly greater than $25/32$.
+\end{lemma}
+
+\begin{proof}
+For $e>0$, Pinsker's inequality in equation~\eqref{eq:KL} gives
+\[
+ \frac{e^2}{3}\le-\log(1-\rho)
+ \le\frac{\rho}{1-\rho}
+ \le\frac{\gamma}{1-\gamma}.
+\]
+For $e<0$, apply this to the complementary set.  A row sum below one is
+controlled by the positive excess of the other five rows, proving the final
+claim.  All comparisons displayed above are exact rational inequalities.
+\end{proof}
+
+The localization bound and equation~\eqref{eq:critical} imply $\tau<1$, so
+the Hall dilation in Section~\ref{sec:hall} is available.  The case
+$\tau=0$ was already excluded there.
+
+\subsection{Two-sided Hall blocks}
+
+Assume $a,b\ge1$ and transpose so that $a\le b$.  The complete list is
+\begin{equation}\label{eq:n6-types}
+ (a,b,p)\in
+ \{(1,1,4),(1,2,3),(1,3,2),(2,2,2),(1,4,1),(2,3,1)\}.
+\end{equation}
+With $e,f,x$ as in Section~\ref{sec:hall}, put $t=e+f$.  Criticality and
+Lemma~\ref{lem:n6-localization} give
+\begin{equation}\label{eq:n6-domain}
+ p\tau=t-x,qquad -E_0\le e,f\le E_0,qquad
+ 0<t\le2E_0<p.
+\end{equation}
+
+Let $\theta=1-\tau$.  The doubly stochastic cut identity makes the mass of
+$B[I,J]$ equal to $p$.  Criticality makes the mass of
+$A[I,J]/\theta$ equal to the same number.  Entrywise domination therefore
+forces
+\begin{equation}\label{eq:n6-saturation}
+ B[I,J]=\frac{A[I,J]}\theta.
+\end{equation}
+Let $\xi$ and $\eta$ be the row and column marginals of this core divided by
+$p$, and put
+\[
+ S_\xi=\sum_{i\in I}\left(\xi_i-\frac1{6-a}\right)^2,
+ \qquad
+ S_\eta=\sum_{j\in J}\left(\eta_j-\frac1{6-b}\right)^2.
+\]
+Decompose $H=\sum_{k=0}^dH_k$, where $d=\min(a,b)=a$ and $H_k$ is the
+contribution using $k$ entries of $I^c\times J^c$.
+
+\begin{lemma}[Core stationarity]\label{lem:n6-stationarity}
+At the global maximizer,
+\begin{equation}\label{eq:n6-stationarity}
+ R\left(\sum_{i\in I}\frac{\xi_i}{r_i}-1\right)
+ +C\left(\sum_{j\in J}\frac{\eta_j}{c_j}-1\right)
+ =\frac{\tau H+p^{-1}\sum_{k\ge1}kH_k}{1-\tau}.
+\end{equation}
+Consequently,
+\begin{equation}\label{eq:n6-stationarity-upper}
+ R\left(\sum_{i\in I}\frac{\xi_i}{r_i}-1\right)
+ +C\left(\sum_{j\in J}\frac{\eta_j}{c_j}-1\right)
+ \le\frac{(t+d)H-dH_0}{p-t}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Apply equation~\eqref{eq:block-variation} to the core.  Its mass is
+$p\theta$, its normalized row and column masses are $p\theta\xi_i$ and
+$p\theta\eta_j$, and a monomial in $H_k$ uses $p+k$ core entries.  Division
+by $p\theta$ gives equation~\eqref{eq:n6-stationarity}.
+
+Since $\sum kH_k\le d(H-H_0)$, the right side is at most
+\[
+ \frac{(z+d)H-dH_0}{p-z},\qquad z=p\tau.
+\]
+This expression is increasing in $z$: its derivative has numerator
+$(p+d)H-dH_0\ge pH>0$.  Equation~\eqref{eq:n6-domain} gives $z\le t$.
+\end{proof}
+
+Set $L=L_{6,a,b}^{\sharp}$ and
+\[
+ (c_\xi,c_\eta)=
+ \begin{cases}
+ \left(\dfrac{p^2}{2(a^2+b^2)},
+       \dfrac{p^2}{2(a^2+b^2)}\right),&p\ge2,\\[3mm]
+ \left(\dfrac12+\dfrac1{3(6-a)},
+       \dfrac12+\dfrac1{3(6-b)}\right),&p=1.
+ \end{cases}
+\]
+Define
+\[
+ A_0=L\left(1-\frac tp\right)^6,
+ \qquad \overline H=R+C-2+\gamma.
+\]
+Termwise domination and Proposition~\ref{prop:core-entropy} yield
+\begin{equation}\label{eq:n6-H0}
+ H_0\ge A_0(1+c_\xi S_\xi+c_\eta S_\eta),
+\end{equation}
+while Lemma~\ref{lem:budget} gives $H\le\overline H$.  It follows from
+Lemma~\ref{lem:n6-stationarity} that the two quantities
+\begin{align}
+ F={}&\frac{(t+d)\overline H
+ -dA_0(1+c_\xi S_\xi+c_\eta S_\eta)}{p-t}\notag\\
+ &-R\left(\sum_{i\in I}\frac{\xi_i}{r_i}-1\right)
+ -C\left(\sum_{j\in J}\frac{\eta_j}{c_j}-1\right),\label{eq:n6-F}\\
+ G={}&\overline H-A_0(1+c_\xi S_\xi+c_\eta S_\eta)\label{eq:n6-G}
+\end{align}
+are nonnegative.
+
+\subsection{Two-level extremal reduction}
+
+The finite reduction rests on the following smoothing lemma.  We give the
+proof because it is the point at which an arbitrary collection of core
+marginals becomes a finite list of support sizes.
+
+\begin{lemma}[Two-level side maximum]\label{lem:two-level}
+Let $z_i\ge0$ have fixed sum $s$, let $w$ be a probability vector of length
+$r$, and let $K,B_*,\lambda>0$.  On the closed product of simplices define
+\[
+ \mathcal T(z,w)=KB_*\prod_i z_i
+ -K\sum_iw_i\prod_{j\ne i}z_j
+ -\lambda\sum_i\left(w_i-\frac1r\right)^2.
+\]
+If $s/r>25/32$ and $B_*>32/25$, a maximum is attained with the following
+form for some $1\le k\le r$:
+\[
+ w_1=\cdots=w_k=\frac1k,\qquad w_{k+1}=\cdots=w_r=0,
+\]
+\[
+ z_1=\cdots=z_k=h,qquad z_{k+1}=\cdots=z_r=\ell_0,qquad h\ge\ell_0.
+\]
+For $k<r$ there is $u\in[0,1]$ such that
+\[
+ h=\frac sr\left(1+u\frac{r-k}{k}\right),
+ \qquad \ell_0=\frac sr(1-u).
+\]
+For $k=r$, all $z_i=s/r$.
+\end{lemma}
+
+\begin{proof}
+At uniform $z,w$, the value is
+$K(s/r)^r(B_*-r/s)>0$.  If some $z_i=0$, the displayed polynomial is
+nonpositive.  Thus a maximizing $z$ is positive and
+$B_*-\sum_iw_i/z_i>0$.
+
+Among all maxima choose one minimizing
+$\sum_i z_i^2+\sum_iw_i^2$.  For a pair write
+\[
+ z_i=h+x,\quad z_j=h-x,\qquad
+ w_i=\omega+y,\quad w_j=\omega-y.
+\]
+Up to a constant, the dependence on $(x,y)$ is
+\[
+ -P_0Ax^2+2P_0xy-2\lambda y^2,
+\]
+where $P_0=K\prod_{\nu\ne i,j}z_\nu>0$ and
+$A=B_*-\sum_{\nu\ne i,j}w_\nu/z_\nu>0$.
+If both $w_i,w_j$ are positive, the two stationarity equations imply either
+$x=y=0$ or $y=Ax$ and $P_0=2\lambda A$.  In the latter case the quadratic is
+$-P_0(Ax-y)^2/A$; moving along the flat segment toward $(0,0)$ preserves the
+maximum and strictly lowers the chosen squared norm.  Hence all positive
+$w_i$ are equal and their corresponding $z_i$ are equal.
+
+If $w_i=w_j=0$, the remaining quadratic $-P_0Ax^2$ forces the inactive
+$z_i$ to be equal.  Finally transfer a small amount of $w$-mass from an
+active coordinate to an inactive one.  The one-sided derivative is
+\[
+ K\prod_i z_i\left(\frac1h-\frac1{\ell_0}\right)+\frac{2\lambda}{k}\le0.
+\]
+This is impossible when $h\le\ell_0$, proving the ordering.  Solving the
+fixed-sum equation gives the stated parameterization.
+\end{proof}
+
+Choose
+\[
+ \zeta=\begin{cases}14,&p\ge2,\\8,&p=1,\end{cases}
+ \qquad
+ B_*=\frac{p+d}{p-t}+\zeta,
+\]
+\[
+ \lambda_\xi=c_\xi A_0\left(\frac d{p-t}+\zeta\right),
+ \qquad
+ \lambda_\eta=c_\eta A_0\left(\frac d{p-t}+\zeta\right).
+\]
+Since all line sums exceed $25/32$, the brackets multiplying $R$ and $C$
+below are positive: each reciprocal average is below $32/25<B_*$.  AM--GM
+on the complementary row and column groups can therefore only increase the
+upper bound.  Lemma~\ref{lem:two-level} then gives
+\begin{equation}\label{eq:n6-dual}
+ 0\le F+\zeta G\le\mathcal U=C_0(t)+T_a+T_b,
+\end{equation}
+where
+\[
+ C_0(t)=\frac{(t+d)(\gamma-2)-dA_0}{p-t}
+ +\zeta(\gamma-2-A_0),
+\]
+and, for a row-side support of size $k$,
+\begin{equation}\label{eq:n6-side}
+ T_a\le
+ \left(1+\frac ea\right)^a
+ h^{k-1}\ell_0^{6-a-k}(B_*h-1)
+ -\lambda_\xi\left(\frac1k-\frac1{6-a}\right).
+\end{equation}
+The column side is the same expression with $(a,e,\xi,k)$ replaced by
+$(b,f,\eta,k')$.  When $k=6-a$, the low-level and entropy terms are absent.
+
+\subsection{The 98 exact four-variable certificates}
+
+The constraints on $e,f,t$ in equation~\eqref{eq:n6-domain} are covered
+exactly by
+\[
+ t=2E_0x,qquad
+ e=t-E_0+z(2E_0-t),qquad
+ f=E_0-z(2E_0-t),qquad (x,z)\in[0,1]^2.
+\]
+Use $u,v\in[0,1]$ for the row and column spreads in
+Lemma~\ref{lem:two-level}.  For each Hall type and support pair define
+\begin{equation}\label{eq:n6-poly}
+ P_{a,b,k,k'}(x,z,u,v)=-(p-t)\mathcal U.
+\end{equation}
+Every denominator cleared here is positive because
+$p-t\ge p-11/25>0$ and every line sum is at least $25/32$.  Thus
+$P_{a,b,k,k'}$ is a rational polynomial, and positivity contradicts
+equation~\eqref{eq:n6-dual}.
+
+The two independent checkers construct the polynomials from
+equations~\eqref{eq:n6-side}--\eqref{eq:n6-poly}, convert them to tensor
+Bernstein form on $[0,1]^4$, and perform exact dyadic de Casteljau
+subdivision.  The exhaustive statistics are
+\[
+\begin{array}{c@{\qquad}rrr}
+\toprule
+(a,b)&\text{polynomials}&\text{nodes}&\text{maximum depth}\\
+\midrule
+(1,1)&25&165&6\\
+(1,2)&20&276&7\\
+(1,3)&15&483&14\\
+(2,2)&16&416&13\\
+(1,4)&10&352&14\\
+(2,3)&12&558&15\\
+\bottomrule
+\end{array}
+\]
+All $98$ cases terminate with positive rational Bernstein coefficients.  The
+smallest terminal coefficient for the tightest type $(2,3)$ is
+\[
+ \frac{206812176444269171}{2388787200000000000000}>0.
+\]
+Therefore no two-sided critical pair occurs in dimension six.
+
+\subsection{One-sided dimension-six cuts}
+
+After transposition take $I=[6]$, let $1\le b\le5$, and put $p=6-b$.  The
+$p$ selected columns have mass $p(1-\tau)$ and saturate
+$B\le A/(1-\tau)$.  Lemma~\ref{lem:n6-localization} gives
+\[
+ 0<\tau<\frac{E_0}{p}.
+\]
+Let $\beta$ be the average of those probability columns and
+$s=\sum_i(\beta_i-1/6)^2$.  Equation~\eqref{eq:block-variation} gives
+\[
+ D:=1-\sum_i\frac{\beta_i}{r_i}
+ \ge\frac{(1-\gamma)\tau}{1-\tau}>0.
+\]
+With $y_i=1-r_i^{-1}$, the integral argument used in dimension seven gives
+\[
+ \rho\ge\frac{(1-\gamma)(25/32)^2}{2}\sum_i y_i^2
+ >\frac3{10}\sum_i y_i^2,
+\]
+because
+\[
+ \frac{(1-\gamma)(25/32)^2}{2}-\frac3{10}
+ =\frac{1547}{3317760}>0.
+\]
+The harmonic-mean and Cauchy--Schwarz argument therefore yields
+\begin{equation}\label{eq:n6-energy}
+ \rho>\frac3{10}\frac{(1-\gamma)^2\tau^2}{(1-\tau)^2s}.
+\end{equation}
+
+The complementary column-product loss is retained exactly:
+\[
+ \sigma\ge1-Q_b(\tau),\qquad
+ Q_b(\tau)=\left(1+\frac{p\tau}{b}\right)^b(1-\tau)^p.
+\]
+At least one selected column has squared displacement at least $s$, while
+$B$ has a zero.  Hence
+\begin{equation}\label{eq:n6-one-lower}
+ H\ge(1-\tau)^6\max\{\kappa,\gamma\e^{s/2}\},
+ \qquad
+ H\le\gamma-\rho-\sigma.
+\end{equation}
+
+Put $s_0=2\log(\kappa/\gamma)$.  If $s\le s_0$, equation
+\eqref{eq:n6-energy} gives
+\[
+ \rho>A\frac{\tau^2}{(1-\tau)^2},\qquad
+ A=\frac3{10}\frac{(1-\gamma)^2\gamma}{2(\kappa-\gamma)}
+ =\frac{39750390625}{5253139008}.
+\]
+It is enough to prove
+\begin{equation}\label{eq:n6-small}
+ (1-\tau)^2\{1-Q_b(\tau)+\kappa(1-\tau)^6-\gamma\}
+ +A\tau^2>0.
+\end{equation}
+If $s\ge s_0$, AM--GM in equation~\eqref{eq:n6-energy} and
+$\e^{s/2}\ge1+s/2$ reduce the problem to
+\begin{equation}\label{eq:n6-large}
+ 1-Q_b(\tau)+\frac3{32}\tau(1-\tau)^2
+ +\gamma\{(1-\tau)^6-1\}>0.
+\end{equation}
+Here the coefficient $3/32$ is valid because
+\[
+ \frac{(1-\gamma)^2}{108}-\frac9{1024}
+ =\frac{33853}{181398528}>0.
+\]
+
+For each $b=1,\ldots,5$, exact univariate Bernstein subdivision proves
+equation~\eqref{eq:n6-small} on $[0,E_0/p]$.  The required depths are
+$1,2,3,4,5$.  The left side of equation~\eqref{eq:n6-large} has a factor
+$\tau$; the quotient has positive Bernstein coefficients without
+subdivision for every $b$, with common minimum $1/864$.  Thus no one-sided
+critical pair exists.
+
+Combining the two-sided and one-sided exclusions proves that every global
+maximizer in $K_6$ is positive.
+
+\section{Completion and verification boundary}\label{sec:completion}
+
+In dimensions six and seven, Sections~\ref{sec:n6} and \ref{sec:n7} exclude
+boundary global maximizers.  Theorem~\ref{thm:interior} therefore identifies
+every global maximizer with $U_n$.  Since
+\[
+ \Phi(U_n)=2-\Per(U_n)=2-\frac{n!}{n^n},
+\]
+Theorem~\ref{thm:main} follows.
+
+The exact software checks the following finite layer:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Dimension & Formula family & Exact count\\
+\midrule
+$6$ & two-sided four-variable alternatives & $98$\\
+$6$ & one-sided small/large entropy polynomials & $5+5$\\
+$7$ & ordinary and sign-mixed rational margins & $6+6$\\
+$7$ & single-bridge bivariate alternatives & $3$ trees\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The standard-library verifier uses a newly written sparse rational polynomial
+algebra and dense Bernstein tensor engine.  The second verifier independently
+rebuilds the same formulas with SymPy and uses a separate NumPy-backed exact
+Bernstein implementation.  Both enumerate case counts, multidegrees,
+subdivision nodes, depths, and exact terminal minima.  Neither uses floating
+point data or Python \texttt{assert} for a correctness decision.
+
+The machine checks do \emph{not} establish the analytic implications leading
+to the finite polynomials.  In particular, Hall-case completeness, core
+saturation, the stationarity inequalities, and Lemma~\ref{lem:two-level}
+remain human proof obligations.  They have been rederived above, but external
+refereeing remains necessary.
+
+\begin{thebibliography}{99}
+
+\bibitem{Lu2026}
+Hongyuan Lu
+(\href{https://orcid.org/0009-0008-9446-9016}{ORCID 0009-0008-9446-9016}),
+\emph{Dittert's Conjecture in Dimensions Six through Fifteen: An Exact
+Computer-Assisted Proof}, revision 2.0, 25 July 2026,
+GitHub repository \texttt{lueluelue2006/dittert-n7-extension},
+commit \texttt{56397b70299278b338a286b90361180833dbf983},
+\url{https://github.com/lueluelue2006/dittert-n7-extension/tree/56397b70299278b338a286b90361180833dbf983}.
+
+\bibitem{Gurvits2008}
+L. Gurvits,
+\emph{Van der Waerden/Schrijver--Valiant like conjectures and stable
+(aka hyperbolic) homogeneous polynomials: one theorem for all},
+Electronic Journal of Combinatorics \textbf{15} (2008), R66.
+
+\bibitem{Hwang1986}
+S.-G. Hwang,
+\emph{A note on a conjecture on permanents},
+Linear Algebra and its Applications \textbf{76} (1986), 31--44.
+
+\bibitem{CheonWanless2012}
+G.-S. Cheon and I. M. Wanless,
+\emph{Some results towards the Dittert conjecture on permanents},
+Linear Algebra and its Applications \textbf{436} (2012), 791--801,
+\url{https://doi.org/10.1016/j.laa.2010.08.041}.
+
+\bibitem{KnoppSinkhorn1982}
+P. Knopp and R. Sinkhorn,
+\emph{Minimum permanents of doubly stochastic matrices with at least one
+zero entry}, Linear and Multilinear Algebra \textbf{11} (1982), 351--355.
+
+\bibitem{Egorychev1981}
+G. P. Egorychev,
+\emph{The solution of van der Waerden's problem for permanents},
+Soviet Mathematics Doklady \textbf{23} (1981), 619--622.
+
+\bibitem{Falikman1981}
+D. I. Falikman,
+\emph{Proof of the van der Waerden conjecture regarding the permanent of a
+doubly stochastic matrix}, Mathematical Notes \textbf{29} (1981), 475--479.
+
+\end{thebibliography}
+
+\end{document}
