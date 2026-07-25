@@ -1,14 +1,17 @@
-# A complete working-proof chain for Dittert's conjecture
+# An assembled working-proof chain for Dittert's conjecture
 
 [![Exact verification](https://github.com/pedromnasc/dittert-conjecture-proof/actions/workflows/verify.yml/badge.svg)](https://github.com/pedromnasc/dittert-conjecture-proof/actions/workflows/verify.yml)
 
-> **Assembled result (25 July 2026):** The materials and cited sources below
-> form a complete working proof chain for every integer dimension `n >= 2`.
-> In that precise sense, this repository now presents a proof of Dittert's
-> conjecture. This is not yet a claim of a peer-reviewed or community-settled
-> resolution: the new finite-dimensional notes, Hongyuan Lu's attributed
-> `n=6,7` argument, and Zhekai Pang's `n >= 17` preprint still require external
-> expert scrutiny.
+> **Assembly scope (25 July 2026):** The materials and cited sources below form
+> a complete working proof chain for every integer dimension `n >= 2`. This is
+> an assembly claim, not a claim that every link was proved independently in
+> this repository. Original local proof notes cover `n=4,5` and `n=8` through
+> `n=16` (11 of the 13 dimensions in the finite gap `4 <= n <= 16`); `n=6,7`
+> is an attributed reconstruction of Hongyuan Lu's pinned source argument;
+> `n >= 17` comes from Zhekai Pang's preprint; and `n=2,3` come from the
+> historical literature. None of the new local, reconstructed, or preprint
+> portions is claimed to be formally verified, peer reviewed, or
+> community-settled.
 
 For a nonnegative `n x n` matrix `A` whose entries sum to `n`, define
 
@@ -82,16 +85,20 @@ notes](n6/STRATEGY_NOTES.md).
 Python 3.10 or newer is sufficient for the standard-library verifiers. NumPy
 is used by two additional `n=4` checks and the exact SOS verifiers for the
 closed `n=6` families. SymPy is used by the closed `n=6` symmetric-subcase
-verifier and the independent Sturm audits for `n=11` through `16`. Exact
-dependency versions used in automated verification are recorded in
-`requirements-audit.txt`.
+verifier and the independent audits for `n=6,7` and `n=11` through `16`.
+Exact dependency versions used in automated verification are recorded in
+`requirements-audit.txt`. On distributions that mark system Python as
+externally managed under PEP 668, install these dependencies in a virtual
+environment as shown below; do not use `--break-system-packages`.
 
 ```bash
 git clone https://github.com/pedromnasc/dittert-conjecture-proof.git
 cd dittert-conjecture-proof
 
 # Dependencies for every available verifier
-python3 -m pip install -r requirements-audit.txt
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-audit.txt
 
 # n=4: check file integrity and run three independent certificate readers
 cd n4
@@ -197,6 +204,13 @@ Passing all programs establishes the exact finite certificate layer, not the
 entire human proof by itself. The assembled all-dimensions conclusion also
 uses the historical `n=2,3` theorems and Pang's `n >= 17` preprint. The status
 and evidence for each link are recorded in [`PROOF_STATUS.md`](PROOF_STATUS.md).
+
+Within the local original arguments, the `n=8` and `n=9` analytic reductions
+are the principal human-review boundary. Their exact programs verify the
+resulting polynomial identities, interval bounds, and case enumerations, but
+do not independently derive the stationarity, support, and cut-optimization
+reductions that produce those obligations. A modeling error in that analytic
+layer would therefore not be detected merely by rerunning the certificates.
 
 Independent scrutiny of both the mathematical reductions and the software is
 welcome. Please use [GitHub Issues](https://github.com/pedromnasc/dittert-conjecture-proof/issues)

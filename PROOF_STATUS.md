@@ -7,15 +7,19 @@ in the standard statement of Dittert's conjecture, namely `n >= 2`. There is no
 remaining dimension gap:
 
 - peer-reviewed historical papers prove `n=2` and `n=3`;
-- the exact local packages cover every `n` from `4` through `16`; and
+- original local proof packages cover `n=4,5` and `n=8` through `n=16`;
+- an attributed reconstruction of Lu's pinned source argument covers `n=6,7`;
+  and
 - Pang's June 2026 preprint proves every `n >= 17`.
 
-It is therefore accurate to call this a **complete working proof chain** and
-to say that the repository presents a proof of the conjecture. It is not yet
-accurate to call the result a peer-reviewed or community-settled theorem. The
-new local arguments and the recent preprints still need independent expert
-review. The `n=6,7` link is specifically an attributed reconstruction of
-Hongyuan Lu's source argument, not an unrelated independent discovery.
+It is therefore accurate to call this a **complete assembled working proof
+chain**. It is not a self-contained proof developed wholly in this repository:
+the local original arguments cover 11 of the 13 dimensions in the finite gap
+`4 <= n <= 16`, while the remaining links import the sources identified
+above. It is also not yet accurate to call the result a peer-reviewed or
+community-settled theorem. The new local arguments, Lu's source argument, and
+the recent preprint still need independent expert review. The `n=6,7` link is
+an attributed reconstruction, not an unrelated independent discovery.
 
 The convention in the literature starts at `n=2`. If `n=1` is included, the
 only admissible matrix is `[1]`, and both sides of the asserted inequality are
@@ -40,7 +44,14 @@ is not needed to fill the range, but it provides a useful independent check at
 the boundary between the finite packages and Pang's theorem.
 
 The 1987 Hwang paper used for the `n=3` row is distinct from Hwang's 1986
-positive-support paper cited in the finite-dimension proof notes.
+positive-support paper cited in the finite-dimension proof notes. The
+publisher's abstract for the 1986 paper explicitly lists, as its first result,
+that a positive maximizing matrix must be the uniform matrix; see
+[DOI 10.1016/0024-3795(86)90212-0](https://doi.org/10.1016/0024-3795(86)90212-0).
+The 1987 paper instead proves the support-stationarity condition and settles
+`n=3`. Thus the finite packages' `Hwang1986` attribution is intentional and
+specific, even though Cheon--Wanless summarize Hwang's results collectively
+under both papers.
 
 ## Audit performed on 25 July 2026
 
@@ -99,6 +110,13 @@ formalized in a proof assistant:
 The local notes spell out these dependencies, and the exact programs provide
 strong reproducibility evidence for the computational layer. They do not turn
 an under-review manuscript into a formally verified or peer-reviewed theorem.
+
+Among the original local proofs, the `n=8` and `n=9` reductions deserve the
+closest continuing human review. Their exact programs certify the reduced
+polynomial and rational obligations, but do not independently validate every
+stationarity, support, and cut-optimization step used to derive those
+obligations. The `n=6,7` analytic layer remains a separate external trust
+boundary because it is reconstructed from Lu's pinned source argument.
 
 ## Recommended wording
 
