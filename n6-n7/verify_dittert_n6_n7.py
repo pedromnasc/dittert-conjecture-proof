@@ -1026,7 +1026,10 @@ def main(argv: Sequence[str] | None = None) -> None:
         print("n=6: 98 four-variable and 10 univariate certificates passed")
     if "n7" in result:
         print("n=7: scalar cases and 3 single-bridge Bernstein trees passed")
-    print("EXACT N=6,7 RECONSTRUCTION CERTIFIED")
+    if arguments.dimension == "all":
+        print("EXACT N=6,7 RECONSTRUCTION CERTIFIED")
+    else:
+        print(f"EXACT N={arguments.dimension} RECONSTRUCTION CERTIFIED")
 
 
 if __name__ == "__main__":

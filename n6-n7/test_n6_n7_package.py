@@ -8,9 +8,11 @@ import contextlib
 import importlib
 import io
 import json
+import re
 import subprocess
 import sys
 import unittest
+from unittest import mock
 from fractions import Fraction as F
 from pathlib import Path
 
@@ -122,6 +124,26 @@ class ExecutionSafetyTests(unittest.TestCase):
             capture_output=True,
         )
         self.assertEqual(json.loads(ordinary.stdout), json.loads(optimized.stdout))
+
+    def test_completion_banner_matches_selected_dimension(self) -> None:
+        cases = {
+            "6": ({"n6": {}}, "EXACT N=6 RECONSTRUCTION CERTIFIED"),
+            "7": ({"n7": {}}, "EXACT N=7 RECONSTRUCTION CERTIFIED"),
+            "all": ({"n6": {}, "n7": {}}, "EXACT N=6,7 RECONSTRUCTION CERTIFIED"),
+        }
+        for selection, (result, expected) in cases.items():
+            with self.subTest(selection=selection):
+                captured = io.StringIO()
+                with (
+                    mock.patch.object(verifier, "verify_all", return_value=result),
+                    contextlib.redirect_stdout(captured),
+                ):
+                    verifier.main(["--dimension", selection])
+                self.assertEqual(captured.getvalue().splitlines()[-1], expected)
+
+    def test_proof_source_has_no_bare_math_spacing_tokens(self) -> None:
+        source = (HERE / "dittert_n6_n7_reconstruction.tex").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"(?<!\\)\bq?quad\b", source), [])
 
     def test_module_reload_produces_no_output(self) -> None:
         captured = io.StringIO()
