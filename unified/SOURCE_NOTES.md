@@ -30,11 +30,14 @@ mathematical dependencies, not software-verified claims.
   argument. The new scalar lemma removes the 25 certificates of Hall type
   `(1,1,4)` from what the unified proof needs, but the existing verifier still
   checks the original superset of all 98 cases.
-- `../n8` and `../n9`: derivation of the support-stationarity bounds. The new
-  verifier reconstructs the resulting polynomials with the common face bound
-  and certifies larger, unified intervals.
+- `../n8` and `../n9`: derivation of the support-stationarity bounds. These
+  are the only two rows of the master table that the quadratic deficit bound
+  does not close, so this package still depends on them. The new verifier
+  reconstructs the resulting polynomials with the common face bound and
+  certifies larger, unified intervals.
 - `../n10`, `../n11-n13`, and `../n14-n16`: source derivations against which
-  the new common formulas were cross-checked.
+  the new common formula was cross-checked. The formula now closes these
+  dimensions outright, with no dimension-specific step.
 
 Attribution of the `n=6,7` strategy and finite certificate families to Lu must
 be retained. See `../n6-n7/ATTRIBUTION.md` and source commit
@@ -47,11 +50,21 @@ be retained. See `../n6-n7/ATTRIBUTION.md` and source commit
 - the two-zero equalization identity and its sign;
 - the common two-zero permanent polynomial, derivative factorization, Sturm
   root counts, and strict bounds for `n=6..16`;
+- the staircase permutation identity, the ratio identity
+  `nu(a+1,b)/nu(a,b) = tau(n-a)/tau(p)`, the resulting `(1,1)` minimum, and
+  the fact that the face bound strictly exceeds it in every dimension;
 - every rational constant in the subset-deficit lemma;
-- the proper-cut formula for `n=8..13` and the refined `n=8`, `p=1` rows;
-- the common marginal formula for `n=10..13`;
-- the residual `n=8,9` support polynomial Bernstein coefficients;
-- the joint-scaling margins for `n=14..16`; and
+- the localisation `ubar^2 >= gamma_n / C` and a Bernstein certificate that
+  `phi(u) = ((1-u)^n - 1 + n u)/u^2` decreases on every interval `[0, ubar]`
+  in use, which is what licenses the sharp Taylor constant;
+- the closed-form margin on all 295 Hall cuts of `n=8..16`, together with the
+  exact sign pattern, so that neither a missing nor a spurious exception can
+  pass unnoticed;
+- the record that the cruder Bernoulli constant would leave exactly the three
+  extra `n=8`, `p=1` rows open, and that the two residual rows would need
+  deficit factors of about 2.19 and 1.40;
+- the residual `n=8,9` near-zero Sturm certificates and support-cap Bernstein
+  coefficients; and
 - the dimension-six convexity identity and scalar Sturm certificate.
 
 It does not verify the passage from arbitrary matrices to the reduced

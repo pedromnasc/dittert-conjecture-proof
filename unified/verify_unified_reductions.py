@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
-"""Exact checker for the common reductions in the unified proof note.
+"""Exact checker for the single-inequality architecture of the unified note.
+
+Every finite obligation of the note reduces to one scaling functional
+
+    Psi(u) = M (1-u)^n - gamma_n + Delta(u),
+
+where ``M`` is a lower bound for the permanent of the dominated doubly
+stochastic matrix and ``Delta`` is a lower bound for the row/column deficit.
+The three admissible choices of ``Delta`` are checked here:
+
+* the quadratic bound ``C u^2``, which closes every Hall cut in every
+  dimension ``8 <= n <= 16`` except two marginal rows;
+* the exact arithmetic-geometric bound, which closes the near-zero part of
+  those two rows and the dimension-six Hall type ``(1,1,4)``; and
+* the support-cap bound, which closes the remainder of the two rows.
 
 Only integer and fractions.Fraction arithmetic is used for proof decisions.
 The program deliberately avoids executable ``assert`` statements, so running
@@ -9,11 +23,13 @@ it with ``python -O`` performs exactly the same checks.
 from __future__ import annotations
 
 from fractions import Fraction
-from math import comb, factorial
-from typing import Iterable, Sequence
+from math import comb, factorial, isqrt
+from typing import Iterable, Iterator, Sequence
 
 Poly = tuple[Fraction, ...]  # coefficients in increasing powers
 BiPoly = dict[tuple[int, int], Fraction]  # coefficients of s^i p^j
+
+LOCALISATION_DENOMINATOR = 10**6
 
 
 def require(condition: bool, message: str) -> None:
@@ -175,6 +191,19 @@ def face_lower_bound(n: int) -> Fraction:
     return kappa(n) * (1 + Fraction(1, 2 * n * n))
 
 
+def ceil_sqrt(value: Fraction, denominator: int = LOCALISATION_DENOMINATOR) -> Fraction:
+    """Smallest multiple of 1/denominator whose square is at least ``value``."""
+    require(value >= 0, "negative radicand")
+    numerator = isqrt(
+        (value.numerator * denominator * denominator) // value.denominator
+    ) + 2
+    while Fraction(numerator - 1, denominator) ** 2 >= value:
+        numerator -= 1
+    result = Fraction(numerator, denominator)
+    require(result * result >= value, "rational square root is not an upper bound")
+    return result
+
+
 def decimal_string(value: Fraction, digits: int = 12) -> str:
     prefix = "-" if value < 0 else ""
     value = abs(value)
@@ -211,6 +240,11 @@ def bipoly_mul(left: BiPoly, right: BiPoly) -> BiPoly:
 
 def bipoly_diff_p(poly: BiPoly) -> BiPoly:
     return {(i, j - 1): j * value for (i, j), value in poly.items() if j}
+
+
+# ---------------------------------------------------------------------------
+# Section 3: the permanent floor M
+# ---------------------------------------------------------------------------
 
 
 def verify_two_zero_equalization(n: int) -> None:
@@ -307,7 +341,10 @@ def verify_face_family() -> Fraction:
         discriminant = -32 * (m - 1) * (m + 2) * (m * m + 2 * m + 4)
         require(discriminant < 0, f"n={n}: cubic derivative discriminant")
         require(poly_eval(cubic, 0) == -8, f"n={n}: cubic left endpoint")
-        require(poly_eval(cubic, Fraction(2, m)) == Fraction(8, m), f"n={n}: cubic right endpoint")
+        require(
+            poly_eval(cubic, Fraction(2, m)) == Fraction(8, m),
+            f"n={n}: cubic right endpoint",
+        )
 
         permanent = two_zero_permanent_polynomial(n)
         lower = face_lower_bound(n)
@@ -325,54 +362,27 @@ def verify_face_family() -> Fraction:
     return smallest_gap
 
 
-def verify_subset_deficit_constants() -> None:
-    """Check the rational constants behind the common subset-deficit lemma."""
-    gamma_8 = gamma(8)
-    for n in range(8, 17):
-        require(n * gamma(n) <= 8 * gamma_8, f"n={n}: n*gamma_n monotonicity")
-    require(Fraction(8) * gamma_8 / (2 * (1 - gamma_8)) < Fraction(1, 100), "Pinsker localization")
-    require(gamma_8 / (1 - gamma_8) < Fraction(1, 400), "log localization")
-    taylor_factor = Fraction(1987, 2187)
-    require(taylor_factor == 1 - Fraction(200, 2187), "Taylor remainder constant")
-    require(taylor_factor * Fraction(400, 401) > Fraction(7, 8), "subset coefficient")
-
-
 def staircase_permanent(n: int, a: int, b: int) -> Fraction:
+    """Hwang's minimum permanent on the staircase face with an a x b zero block."""
     p = n - a - b
     return gamma(n - a) * gamma(n - b) / gamma(p)
 
 
-def verify_proper_cuts() -> dict[int, Fraction]:
-    """Replace the old cut-by-cut bounds by one formula and three n=8 rows."""
-    expected_minima = {
-        8: Fraction(332_327_103_594_878_571_525, 25_110_935_159_513_601_068_367_872),
-        9: Fraction(31_608_564_744_935_134_096_385, 5_646_733_123_551_136_024_526_585_856),
-        10: Fraction(
-            14_442_987_620_156_285_031_450_708_337,
-            7_359_576_089_447_257_554_565_005_764_062_500,
-        ),
-        11: Fraction(
-            514_919_568_949_017_703_661_841_411_828_123,
-            791_547_381_622_314_453_125_000_000_000_000_000_000,
-        ),
-        12: Fraction(
-            312_835_063_594_659_931_964_288_095_794_389_184_779_825,
-            1_474_291_777_947_101_468_478_073_340_623_697_958_112_048_201_728,
-        ),
-        13: Fraction(
-            11_892_260_953_480_379_967_741_067_076_276_530_852_683_725,
-            172_017_983_524_758_395_797_400_535_345_077_814_564_876_164_530_176,
-        ),
-    }
-    minima: dict[int, Fraction] = {}
-    for n in range(8, 14):
-        minimum: Fraction | None = None
-        minimum_pair: tuple[int, int] | None = None
+def verify_staircase_structure() -> None:
+    """The staircase floor is a permutation count, and (1,1) is its minimum.
+
+    The ratio nu(a+1,b)/nu(a,b) equals tau(n-a)/tau(n-a-b) with
+    tau(k) = (1 + 1/(k-1))^(k-1) increasing, so nu is smallest at a=b=1.
+    """
+    def tau(k: int) -> Fraction:
+        return Fraction(k, k - 1) ** (k - 1)
+
+    for k in range(2, 17):
+        require(tau(k) < tau(k + 1), f"tau is not increasing at k={k}")
+    for n in range(6, 17):
         for a in range(1, n):
-            for b in range(1, n - a):
+            for b in range(1, min(a, n - a - 1) + 1):
                 p = n - a - b
-                if n == 8 and p == 1:
-                    continue
                 nu = staircase_permanent(n, a, b)
                 supported_permutations = Fraction(
                     factorial(n - b) * factorial(n - a), factorial(p)
@@ -386,57 +396,254 @@ def verify_proper_cuts() -> dict[int, Fraction]:
                     supported_permutations * permutation_weight == nu,
                     f"n={n}, a={a}, b={b}: staircase count",
                 )
-                line_weight = a * (n - a) + b * (n - b)
-                margin = nu - gamma(n) - Fraction(4 * n * line_weight, 7 * p * p) * nu * nu
-                require(margin > 0, f"n={n}, a={a}, b={b}: proper-cut margin")
-                if minimum is None or margin < minimum:
-                    minimum = margin
-                    minimum_pair = (a, b)
-        require(minimum is not None, f"n={n}: no proper cuts")
-        require(minimum_pair == (1, 1), f"n={n}: unexpected worst proper cut {minimum_pair}")
-        require(minimum == expected_minima[n], f"n={n}: proper-cut minimum changed")
-        minima[n] = minimum
+                if a + 1 + b <= n - 1:
+                    ratio = staircase_permanent(n, a + 1, b) / nu
+                    require(
+                        ratio == tau(n - a) / tau(p),
+                        f"n={n}, a={a}, b={b}: staircase ratio identity",
+                    )
+                require(
+                    nu >= staircase_permanent(n, 1, 1),
+                    f"n={n}, a={a}, b={b}: staircase minimum is not (1,1)",
+                )
+        require(
+            staircase_permanent(n, 1, 1) < face_lower_bound(n),
+            f"n={n}: the (1,1) staircase floor does not need the face bound",
+        )
 
-    # The three p=1 cases in dimension eight use a quadratic Bernoulli term.
-    s_value = monomial(1)
-    bernoulli_remainder = poly_sub(
-        poly_pow(linear(1, -1), 8),
-        (Fraction(1), Fraction(-8), Fraction(20)),
+
+# ---------------------------------------------------------------------------
+# Section 4: the deficit coefficient C
+# ---------------------------------------------------------------------------
+
+
+def verify_subset_deficit_constants() -> None:
+    """Check the rational constants behind the common subset-deficit lemma."""
+    gamma_8 = gamma(8)
+    for n in range(8, 17):
+        require(n * gamma(n) <= 8 * gamma_8, f"n={n}: n*gamma_n monotonicity")
+    require(
+        Fraction(8) * gamma_8 / (2 * (1 - gamma_8)) < Fraction(1, 100),
+        "Pinsker localization",
     )
-    quotient, remainder = poly_divmod(bernoulli_remainder, poly_pow(s_value, 2))
-    require(remainder == (0,), "n=8 Bernoulli factorization")
-    require(min(power_to_bernstein(quotient, 0, Fraction(3, 20))) >= 0, "n=8 Bernoulli inequality")
-    expected_single_bridge = {
-        (1, 6): Fraction(782_147_962_755, 16_918_482_361_647_104),
-        (2, 5): Fraction(2_120_605, 27_614_380_032),
-        (3, 4): Fraction(44_191_521, 586_956_800_000),
+    require(gamma_8 / (1 - gamma_8) < Fraction(1, 400), "log localization")
+    taylor_factor = Fraction(1987, 2187)
+    require(taylor_factor == 1 - Fraction(200, 2187), "Taylor remainder constant")
+    require(taylor_factor * Fraction(400, 401) > Fraction(7, 8), "subset coefficient")
+
+
+# ---------------------------------------------------------------------------
+# Section 5: the scaling functional and the one-formula cut table
+# ---------------------------------------------------------------------------
+
+
+def cut_rows(n: int) -> Iterator[tuple[int, int]]:
+    """Every Hall cut up to transposition.
+
+    ``(a,b)`` records the number of omitted rows and columns, so that
+    ``p = n-a-b >= 1`` is Li's positive right-hand side.  A marginal cut has
+    ``b = 0``; its minimum over subsets is always attained by a single
+    smallest line, hence ``a = n-1`` is the only marginal row.
+    """
+    for a in range(1, n):
+        for b in range(0, min(a, n - a - 1) + 1):
+            if b == 0 and a != n - 1:
+                continue
+            yield a, b
+
+
+def permanent_floor(n: int, a: int, b: int) -> Fraction:
+    """Lower bound for per(B): the dominated matrix keeps two independent
+    zeroes, and a tight proper cut adds Hwang's staircase block."""
+    return max(staircase_permanent(n, a, b), face_lower_bound(n))
+
+
+def deficit_coefficient(n: int, a: int, b: int) -> Fraction:
+    """Constant C with delta >= C u^2, u = 1 - lambda."""
+    p = n - a - b
+    line_weight = a * (n - a) + b * (n - b)
+    coefficient = Fraction(7 * n * p * p, 16 * line_weight)
+    if b == 0:
+        # Support stationarity at the smallest row forces an excessive column.
+        coefficient *= 1 + (1 - gamma(n)) ** 2
+    return coefficient
+
+
+def localisation(n: int, a: int, b: int) -> Fraction:
+    """Rational upper bound for u, from C u^2 <= delta <= gamma_n."""
+    return ceil_sqrt(gamma(n) / deficit_coefficient(n, a, b))
+
+
+def quadratic_remainder(n: int, bound: Fraction) -> Fraction:
+    """Largest beta with (1-u)^n >= 1 - n u + beta u^2 on [0, bound].
+
+    phi(u) = ((1-u)^n - 1 + n u)/u^2 = n(n-1) int_0^1 (1-t)(1-ut)^{n-2} dt
+    is decreasing, so the extremal constant is phi(bound).
+    """
+    return ((1 - bound) ** n - 1 + n * bound) / (bound * bound)
+
+
+def quadratic_remainder_polynomial(n: int) -> Poly:
+    """phi as an exact polynomial of degree n-2."""
+    quotient, remainder = poly_divmod(
+        poly_add(poly_pow(linear(1, -1), n), linear(-1, n)),
+        poly_pow(monomial(1), 2),
+    )
+    require(remainder == (Fraction(0),), f"n={n}: phi is not a polynomial")
+    return quotient
+
+
+def scaling_margin(n: int, a: int, b: int) -> Fraction:
+    """Minimum of the scaling functional with the quadratic deficit bound."""
+    floor_value = permanent_floor(n, a, b)
+    coefficient = deficit_coefficient(n, a, b)
+    beta = quadratic_remainder(n, localisation(n, a, b))
+    effective = coefficient + beta * floor_value
+    return (
+        floor_value
+        - gamma(n)
+        - Fraction(n * n) * floor_value * floor_value / (4 * effective)
+    )
+
+
+def verify_quadratic_remainder_family() -> None:
+    """Certify the decrease of phi on every localisation interval in use."""
+    for n in range(6, 17):
+        phi = quadratic_remainder_polynomial(n)
+        require(
+            poly_eval(phi, Fraction(0)) == Fraction(comb(n, 2)),
+            f"n={n}: phi(0) is not binomial(n,2)",
+        )
+        for a, b in cut_rows(n):
+            if n < 8:
+                continue
+            bound = localisation(n, a, b)
+            require(0 < bound < 1, f"n={n}, ({a},{b}): empty localisation")
+            require(
+                poly_eval(phi, bound) == quadratic_remainder(n, bound),
+                f"n={n}, ({a},{b}): phi identity",
+            )
+            derivative = power_to_bernstein(
+                poly_derivative(phi), Fraction(0), bound
+            )
+            require(
+                max(derivative) < 0, f"n={n}, ({a},{b}): phi is not decreasing"
+            )
+
+
+def verify_cut_table() -> tuple[int, dict[int, tuple[Fraction, int, int]]]:
+    """One formula over every Hall cut of every dimension 8 <= n <= 16."""
+    # Bracketing pins: each worst margin lies strictly inside its interval.
+    expected_worst = {
+        8: ((7, 0), Fraction(-48, 10**6), Fraction(-47, 10**6)),
+        9: ((8, 0), Fraction(-51, 10**7), Fraction(-50, 10**7)),
+        10: ((9, 0), Fraction(59, 10**8), Fraction(60, 10**8)),
+        11: ((10, 0), Fraction(64, 10**8), Fraction(65, 10**8)),
+        12: ((11, 0), Fraction(29, 10**8), Fraction(30, 10**8)),
+        13: ((12, 0), Fraction(11, 10**8), Fraction(12, 10**8)),
+        14: ((13, 0), Fraction(39, 10**9), Fraction(40, 10**9)),
+        15: ((14, 0), Fraction(13, 10**9), Fraction(14, 10**9)),
+        16: ((15, 0), Fraction(46, 10**10), Fraction(47, 10**10)),
     }
-    for a, b in ((1, 6), (2, 5), (3, 4)):
-        nu = staircase_permanent(8, a, b)
-        line_weight = a * (8 - a) + b * (8 - b)
-        coefficient = Fraction(7 * 8, 16 * line_weight)
-        require(gamma(8) / coefficient < Fraction(9, 400), f"n=8, ({a},{b}): s localization")
-        margin = nu - gamma(8) - Fraction(16) * nu * nu / (20 * nu + coefficient)
-        require(margin > 0, f"n=8, ({a},{b}): single-bridge margin")
-        require(margin == expected_single_bridge[(a, b)], f"n=8, ({a},{b}): margin changed")
-    return minima
+    residual = {(8, 7, 0), (9, 8, 0)}
+    row_count = 0
+    worst: dict[int, tuple[Fraction, int, int]] = {}
+    for n in range(8, 17):
+        for a, b in cut_rows(n):
+            row_count += 1
+            margin = scaling_margin(n, a, b)
+            if (n, a, b) in residual:
+                require(margin < 0, f"n={n}, ({a},{b}): residual row unexpectedly closed")
+            else:
+                require(margin > 0, f"n={n}, ({a},{b}): scaling margin")
+            if n not in worst or margin < worst[n][0]:
+                worst[n] = (margin, a, b)
+        pair, low, high = expected_worst[n]
+        margin, a, b = worst[n]
+        require((a, b) == pair, f"n={n}: worst row moved to {(a, b)}")
+        require(low < margin < high, f"n={n}: worst margin left its bracket")
+
+    # The two open rows are exactly the marginal cuts of dimensions 8 and 9.
+    for n, a, b in residual:
+        require((a, b) == (n - 1, 0), f"n={n}: residual row is not marginal")
+    return row_count, worst
 
 
-def verify_marginal_10_13() -> dict[int, Fraction]:
-    gamma_10 = gamma(10)
-    c0 = Fraction(91, 192) * (1 + (1 - gamma_10) ** 2)
-    expected_c0 = Fraction(444_174_726_130_499, 468_750_000_000_000)
-    require(c0 == expected_c0, "marginal c0 identity")
-    require(gamma_10 * 2500 < c0, "marginal localization a<1/50")
-    margins: dict[int, Fraction] = {}
-    for n in range(10, 14):
-        taylor_coefficient = Fraction(n * (n - 1), 2) * Fraction(49, 50) ** (n - 2)
-        require(taylor_coefficient >= 38, f"n={n}: marginal Taylor coefficient")
-        lower = face_lower_bound(n)
-        margin = lower - gamma(n) - Fraction(n * n) * lower * lower / (4 * (c0 + 38 * lower))
-        require(margin > 0, f"n={n}: unified marginal margin")
-        margins[n] = margin
-    return margins
+def verify_sharp_constant_is_needed() -> tuple[int, int]:
+    """The Bernoulli-style constant binomial(n,2)(1-ubar)^(n-2) is too weak.
+
+    It leaves the three dimension-eight rows with p=1 open, which is exactly
+    the set that needed a separate binomial certificate before the sharp
+    Taylor constant phi(ubar) was used.
+    """
+    opened: set[tuple[int, int, int]] = set()
+    for n in range(8, 17):
+        for a, b in cut_rows(n):
+            floor_value = permanent_floor(n, a, b)
+            coefficient = deficit_coefficient(n, a, b)
+            beta = Fraction(comb(n, 2)) * (1 - localisation(n, a, b)) ** (n - 2)
+            margin = (
+                floor_value
+                - gamma(n)
+                - Fraction(n * n)
+                * floor_value
+                * floor_value
+                / (4 * (coefficient + beta * floor_value))
+            )
+            if margin <= 0:
+                opened.add((n, a, b))
+    extra = opened - {(8, 7, 0), (9, 8, 0)}
+    require(
+        extra == {(8, 6, 1), (8, 5, 2), (8, 4, 3)},
+        f"crude Bernoulli constant opens an unexpected set: {sorted(extra)}",
+    )
+    for _, a, b in extra:
+        require(8 - a - b == 1, f"n=8, ({a},{b}): expected a p=1 row")
+    return len(opened), len(extra)
+
+
+def verify_residual_shortfall() -> dict[int, Fraction]:
+    """How much more deficit the two open rows would need."""
+    shortfall: dict[int, Fraction] = {}
+    brackets = {8: (Fraction(218, 100), Fraction(220, 100)),
+                9: (Fraction(140, 100), Fraction(141, 100))}
+    for n in (8, 9):
+        a, b = n - 1, 0
+        floor_value = permanent_floor(n, a, b)
+        coefficient = deficit_coefficient(n, a, b)
+        beta = quadratic_remainder(n, localisation(n, a, b))
+        needed = (
+            Fraction(n * n) * floor_value * floor_value / (4 * (floor_value - gamma(n)))
+            - beta * floor_value
+        )
+        factor = needed / coefficient
+        low, high = brackets[n]
+        require(low < factor < high, f"n={n}: residual shortfall left its bracket")
+        shortfall[n] = factor
+    return shortfall
+
+
+def verify_proper_cut_headroom() -> dict[int, Fraction]:
+    """Record the worst proper cut, which is always the (1,1) staircase."""
+    headroom: dict[int, Fraction] = {}
+    for n in range(8, 17):
+        worst: tuple[Fraction, int, int] | None = None
+        for a, b in cut_rows(n):
+            if b == 0:
+                continue
+            margin = scaling_margin(n, a, b)
+            if worst is None or margin < worst[0]:
+                worst = (margin, a, b)
+        require(worst is not None, f"n={n}: no proper cut")
+        require(worst[1:] == (1, 1), f"n={n}: worst proper cut moved to {worst[1:]}")
+        require(worst[0] > 0, f"n={n}: worst proper cut margin")
+        headroom[n] = worst[0]
+    return headroom
+
+
+# ---------------------------------------------------------------------------
+# Section 6: the two residual marginal rows, n = 8 and n = 9
+# ---------------------------------------------------------------------------
 
 
 def support_base_polynomials(n: int) -> tuple[Poly, Poly, Poly, Poly, Poly]:
@@ -449,7 +656,11 @@ def support_base_polynomials(n: int) -> tuple[Poly, Poly, Poly, Poly, Poly]:
     return e_value, h_numerator, t_value, e_power, q_numerator
 
 
-def marginal_numerator(n: int, lower_bound: Fraction) -> tuple[Poly, Poly]:
+def exact_deficit_functional(n: int, lower_bound: Fraction) -> tuple[Poly, Poly]:
+    """The scaling functional with the exact arithmetic-geometric deficit.
+
+    Numerator of  L (1-u)^n - gamma_n + 2 - f_n(u) - g_n(h(u)).
+    """
     gamma_n = gamma(n)
     one_minus_a = linear(1, -1)
     row_bound = poly_mul(one_minus_a, poly_pow(linear(1, Fraction(1, n - 1)), n - 1))
@@ -460,16 +671,22 @@ def marginal_numerator(n: int, lower_bound: Fraction) -> tuple[Poly, Poly]:
         poly_pow(poly_sub(poly_scale(denominator, n - 1), h_numerator), n - 1),
     )
     common = poly_scale(poly_pow(denominator, n), (n - 1) ** (n - 1))
-    deficit = poly_sub(poly_scale(common, 2), poly_add(poly_mul(row_bound, common), column_numerator))
+    deficit = poly_sub(
+        poly_scale(common, 2), poly_add(poly_mul(row_bound, common), column_numerator)
+    )
     deficit_minus_gamma = poly_sub(deficit, poly_scale(common, gamma_n))
-    contradiction = poly_add(
+    functional = poly_add(
         deficit_minus_gamma,
         poly_scale(poly_mul(poly_pow(one_minus_a, n), common), lower_bound),
     )
-    return contradiction, deficit_minus_gamma
+    return functional, deficit_minus_gamma
 
 
-def support_gap(n: int, zero_count: int, lower_bound: Fraction, case_bound: Fraction) -> Poly:
+def support_cap_functional(
+    n: int, zero_count: int, case_bound: Fraction
+) -> Poly:
+    """The scaling functional with the support-cap deficit, cleared of
+    positive denominators."""
     gamma_n = gamma(n)
     support_size = n - zero_count
     one_minus_a = linear(1, -1)
@@ -496,15 +713,24 @@ def support_gap(n: int, zero_count: int, lower_bound: Fraction, case_bound: Frac
     return poly_sub(left_side, right_side)
 
 
-def verify_small_marginals() -> dict[str, Fraction]:
-    """Certify the two residual support lemmas for n=8 and n=9."""
+def verify_residual_marginals() -> dict[str, Fraction]:
+    """Close the two open rows with the sharper deficit bounds."""
     minima: dict[str, Fraction] = {}
-    for n, split, right in ((8, Fraction(1, 400), Fraction(1, 20)), (9, Fraction(1, 500), Fraction(3, 100))):
+    for n, split, right in (
+        (8, Fraction(1, 400), Fraction(1, 20)),
+        (9, Fraction(1, 500), Fraction(3, 100)),
+    ):
         lower = face_lower_bound(n)
-        near_zero, deficit_minus_gamma = marginal_numerator(n, lower)
-        require(poly_eval(near_zero, 0) > 0 and poly_eval(near_zero, split) > 0, f"n={n}: near-zero endpoints")
+        near_zero, deficit_minus_gamma = exact_deficit_functional(n, lower)
+        require(
+            poly_eval(near_zero, 0) > 0 and poly_eval(near_zero, split) > 0,
+            f"n={n}: near-zero endpoints",
+        )
         require(sturm_root_count(near_zero, 0, split) == 0, f"n={n}: near-zero roots")
-        require(poly_eval(deficit_minus_gamma, right) > 0, f"n={n}: feasible marginal localization")
+        require(
+            poly_eval(deficit_minus_gamma, right) > 0,
+            f"n={n}: feasible marginal localization",
+        )
         e_value, _, _, e_power, q_numerator = support_base_polynomials(n)
         require(poly_eval(e_value, right) > 0, f"n={n}: support denominator")
         require(poly_eval(poly_sub(q_numerator, e_power), split) > 0, f"n={n}: q>1")
@@ -512,43 +738,43 @@ def verify_small_marginals() -> dict[str, Fraction]:
         zero_counts = range(1, 7) if n == 8 else (7,)
         for zero_count in zero_counts:
             if n == 8:
-                staircase_bound = gamma(n - zero_count) * gamma(n - 1) / gamma(n - zero_count - 1)
+                staircase_bound = (
+                    gamma(n - zero_count)
+                    * gamma(n - 1)
+                    / gamma(n - zero_count - 1)
+                )
                 case_bound = max(lower, staircase_bound)
             else:
                 # For n=9 the support maximization is monotone in its size;
                 # the sparsest column z=7 is therefore the only endpoint case.
                 case_bound = lower
-            gap = support_gap(n, zero_count, lower, case_bound)
-            coefficients = power_to_bernstein(gap, split, right)
-            minimum = min(coefficients)
+            gap = support_cap_functional(n, zero_count, case_bound)
+            minimum = min(power_to_bernstein(gap, split, right))
             require(minimum > 0, f"n={n}, z={zero_count}: support gap")
             minima[f"n{n}z{zero_count}"] = minimum
     return minima
 
 
-def verify_global_14_16() -> dict[int, Fraction]:
-    margins: dict[int, Fraction] = {}
-    for n in range(14, 17):
-        lower = face_lower_bound(n)
-        require(Fraction(n) * gamma(n) / (1 - gamma(n)) < 1, f"n={n}: scaling precondition")
-        margin = lower - gamma(n) - Fraction(n**3) * lower * lower / (4 * (1 - gamma(n)))
-        require(margin > 0, f"n={n}: joint-deficit margin")
-        margins[n] = margin
-    return margins
+# ---------------------------------------------------------------------------
+# Section 7: dimension six, Hall type (1,1,4)
+# ---------------------------------------------------------------------------
 
 
-def verify_n6_reduction() -> Fraction:
-    """Eliminate all 25 Hall cases of type (a,b,p)=(1,1,4)."""
+def verify_n6_type_114() -> Fraction:
+    """The exact deficit closes all 25 Hall cases of type (a,b,p)=(1,1,4)."""
     d_half_q = poly_sub(
         (Fraction(1),),
         poly_mul(linear(1, Fraction(1, 2)), poly_pow(linear(1, Fraction(-1, 10)), 5)),
     )
-    contradiction = poly_add(
-        poly_sub(poly_scale(poly_pow(linear(1, Fraction(-1, 4)), 6), face_lower_bound(6)), (gamma(6),)),
+    functional = poly_add(
+        poly_sub(
+            poly_scale(poly_pow(linear(1, Fraction(-1, 4)), 6), face_lower_bound(6)),
+            (gamma(6),),
+        ),
         poly_scale(d_half_q, 2),
     )
     denominator = 1_012_500_000
-    integral_coefficients = tuple(value * denominator for value in contradiction)
+    integral_coefficients = tuple(value * denominator for value in functional)
     expected = (
         521_432,
         -24_219_648,
@@ -558,41 +784,71 @@ def verify_n6_reduction() -> Fraction:
         -580_608,
         14_067,
     )
-    require(integral_coefficients == expected, "n=6 contradiction polynomial identity")
-    require(poly_eval(contradiction, 0) > 0, "n=6 contradiction at zero")
+    require(integral_coefficients == expected, "n=6 functional identity")
+    require(poly_eval(functional, 0) > 0, "n=6 functional at zero")
     right = Fraction(11, 25)
-    require(poly_eval(contradiction, right) > 0, "n=6 contradiction at localization endpoint")
-    require(sturm_root_count(contradiction, 0, right) == 0, "n=6 contradiction roots")
+    require(poly_eval(functional, right) > 0, "n=6 functional at localization endpoint")
+    require(sturm_root_count(functional, 0, right) == 0, "n=6 functional roots")
 
     # d''(e)=6(e-5)^3(e-1)/625 is positive throughout the used range e<1.
-    deficit = poly_sub((Fraction(1),), poly_mul(linear(1, 1), poly_pow(linear(1, Fraction(-1, 5)), 5)))
-    expected_second = poly_scale(poly_mul(poly_pow(linear(-5, 1), 3), linear(-1, 1)), Fraction(6, 625))
-    require(poly_derivative(poly_derivative(deficit)) == expected_second, "n=6 deficit convexity identity")
-    require(poly_eval(expected_second, Fraction(11, 50)) > 0, "n=6 deficit convexity range")
-    return min(poly_eval(contradiction, 0), poly_eval(contradiction, right))
+    deficit = poly_sub(
+        (Fraction(1),), poly_mul(linear(1, 1), poly_pow(linear(1, Fraction(-1, 5)), 5))
+    )
+    expected_second = poly_scale(
+        poly_mul(poly_pow(linear(-5, 1), 3), linear(-1, 1)), Fraction(6, 625)
+    )
+    require(
+        poly_derivative(poly_derivative(deficit)) == expected_second,
+        "n=6 deficit convexity identity",
+    )
+    require(
+        poly_eval(expected_second, Fraction(11, 50)) > 0, "n=6 deficit convexity range"
+    )
+
+    # The quadratic tier is genuinely weaker here: it misses this row.
+    require(scaling_margin(6, 1, 1) < 0, "n=6 quadratic tier unexpectedly sufficient")
+    return min(poly_eval(functional, 0), poly_eval(functional, right))
 
 
 def main() -> None:
     smallest_face_gap = verify_face_family()
+    verify_staircase_structure()
     verify_subset_deficit_constants()
-    cut_margins = verify_proper_cuts()
-    marginal_margins = verify_marginal_10_13()
-    support_margins = verify_small_marginals()
-    global_margins = verify_global_14_16()
-    n6_margin = verify_n6_reduction()
+    verify_quadratic_remainder_family()
+    row_count, worst = verify_cut_table()
+    crude_open, crude_extra = verify_sharp_constant_is_needed()
+    shortfall = verify_residual_shortfall()
+    headroom = verify_proper_cut_headroom()
+    residual_minima = verify_residual_marginals()
+    n6_margin = verify_n6_type_114()
 
+    closed = sum(1 for margin, _, _ in worst.values() if margin > 0)
     print("common two-zero face family: n=6..16 certified")
     print(f"smallest L_n-gamma_n: {decimal_string(smallest_face_gap)}")
+    print("staircase floor: permutation identity and (1,1) minimum certified")
     print("common subset-deficit lemma: constants certified")
-    print("proper Hall cuts: n=8..13 certified")
-    print(f"smallest proper-cut margin: {decimal_string(min(cut_margins.values()))}")
-    print("marginal cuts: n=10..13 certified by one formula")
-    print(f"smallest marginal margin: {decimal_string(min(marginal_margins.values()))}")
-    print("residual support lemmas: n=8,9 certified")
-    print(f"smallest support Bernstein coefficient: {decimal_string(min(support_margins.values()))}")
-    print("joint-deficit scaling: n=14..16 certified")
-    print(f"smallest joint-deficit margin: {decimal_string(min(global_margins.values()))}")
-    print(f"n=6 Hall type (1,1,4) scalar margin: {decimal_string(n6_margin)}")
+    print("quadratic remainder: phi decreasing on every localisation interval")
+    print(f"one scaling formula over {row_count} Hall cuts, n=8..16")
+    print(f"  rows closed: {row_count - 2}; rows left open: 2 (n=8 and n=9 marginal)")
+    print(f"  dimensions whose worst row is closed outright: {closed} of {len(worst)}")
+    print(f"smallest closed margin: {decimal_string(min(m for m, _, _ in worst.values() if m > 0))}")
+    print(f"smallest proper-cut margin: {decimal_string(min(headroom.values()))}")
+    print(
+        f"crude Bernoulli constant would leave {crude_open} rows open "
+        f"({crude_extra} of them the old n=8 p=1 certificates)"
+    )
+    print(
+        "residual deficit shortfall: "
+        + ", ".join(
+            f"n={n} factor {decimal_string(value, 3)}" for n, value in shortfall.items()
+        )
+    )
+    print("residual marginal rows: n=8,9 closed by the sharper deficit bounds")
+    print(
+        "smallest support Bernstein coefficient: "
+        f"{decimal_string(min(residual_minima.values()))}"
+    )
+    print(f"n=6 Hall type (1,1,4) exact-deficit margin: {decimal_string(n6_margin)}")
     print("UNIFIED REDUCTIONS CERTIFIED")
 
 

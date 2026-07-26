@@ -13,6 +13,27 @@ HERE = Path(__file__).resolve().parent
 VERIFIER = HERE / "verify_unified_reductions.py"
 SUCCESS = "UNIFIED REDUCTIONS CERTIFIED"
 
+# Each mutation weakens one load-bearing ingredient of the single-inequality
+# architecture.  The verifier must reject every one of them.
+MUTATIONS: dict[str, tuple[str, str]] = {
+    "inflated_face_bound": (
+        "return kappa(n) * (1 + Fraction(1, 2 * n * n))",
+        "return kappa(n) * Fraction(11, 10)",
+    ),
+    "permanent_floor_without_the_face_bound": (
+        "return max(staircase_permanent(n, a, b), face_lower_bound(n))",
+        "return staircase_permanent(n, a, b)",
+    ),
+    "crude_quadratic_remainder": (
+        "return ((1 - bound) ** n - 1 + n * bound) / (bound * bound)",
+        "return Fraction(comb(n, 2)) * (1 - bound) ** (n - 2)",
+    ),
+    "inflated_marginal_deficit": (
+        "coefficient *= 1 + (1 - gamma(n)) ** 2",
+        "coefficient *= 3",
+    ),
+}
+
 
 def run_verifier(path: Path, optimized: bool = False) -> subprocess.CompletedProcess[str]:
     command = [sys.executable]
@@ -31,17 +52,19 @@ class UnifiedPackageTests(unittest.TestCase):
         self.assertEqual(ordinary.stdout, optimized.stdout)
         self.assertIn(SUCCESS, ordinary.stdout)
 
-    def test_inflated_common_face_bound_is_rejected(self) -> None:
+    def test_mutations_are_rejected(self) -> None:
         source = VERIFIER.read_text(encoding="utf-8")
-        original = "return kappa(n) * (1 + Fraction(1, 2 * n * n))"
-        corrupted = "return kappa(n) * Fraction(11, 10)"
-        self.assertIn(original, source)
-        with tempfile.TemporaryDirectory() as temporary_directory:
-            candidate = Path(temporary_directory) / VERIFIER.name
-            candidate.write_text(source.replace(original, corrupted, 1), encoding="utf-8")
-            result = run_verifier(candidate)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn(SUCCESS, result.stdout)
+        for name, (original, corrupted) in MUTATIONS.items():
+            with self.subTest(mutation=name):
+                self.assertIn(original, source)
+                with tempfile.TemporaryDirectory() as temporary_directory:
+                    candidate = Path(temporary_directory) / VERIFIER.name
+                    candidate.write_text(
+                        source.replace(original, corrupted, 1), encoding="utf-8"
+                    )
+                    result = run_verifier(candidate)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(SUCCESS, result.stdout)
 
 
 if __name__ == "__main__":
