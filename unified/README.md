@@ -1,8 +1,8 @@
 # Unified proof architecture
 
 This package is the simplest current exposition of the repository's proof
-chain. It does not replace the dimension packages as audit sources; it reduces
-their common mathematics to a single scalar inequality and isolates the
+chain. It does not replace the dimension packages as audit sources; it turns
+their common mathematics into a reusable scalar exclusion and isolates the
 genuinely exceptional finite certificates.
 
 Everything in the finite range is one contradiction functional,
@@ -13,22 +13,31 @@ Psi(u) = M (1-u)^n - gamma_n + Delta(u),   u = 1 - lambda,
 
 where `lambda` is Li's scaling constant, `M` is a lower bound for the
 permanent of the dominated doubly stochastic matrix, and `Delta` is a lower
-bound for the row/column deficit. Only `M` and `Delta` change from case to
-case. Three choices of `Delta` are used:
+bound for the row/column deficit. The universal first pass is simply
 
-- the quadratic bound `C u^2`, whose minimum has the closed form
+```text
+(1-u)^d >= 1-du,  Delta(u) >= C u^2
+    => Psi(u) >= M - Gamma - d^2 M^2/(4C).
+```
+
+It works without localization or a finite table whenever the final margin is
+positive. The refinements used for the small core are:
+
+- the sharp quadratic remainder, whose minimum has the closed form
   `eta = M - gamma_n - n^2 M^2 / (4 (C + beta M))`;
 - the exact arithmetic-geometric bound; and
 - the support-cap bound.
 
 The resulting reductions are:
 
-- one symbolic two-independent-zero bound for every `6 <= n <= 16`, which is
+- one symbolic two-independent-zero bound for every `6 <= n <= 10`, which is
   available on *every* Hall cut because the dominated matrix inherits the two
   zeroes;
-- one subset-deficit inequality for every `8 <= n <= 16`;
-- **one closed-form margin that is positive on 293 of the 295 Hall cuts of
-  the dimensions `8 <= n <= 16`**, taken up to transposition;
+- one subset-deficit inequality for every `n >= 8`;
+- **one Bernoulli margin excluding every Hall cut in every dimension
+  `n >= 11`**;
+- one sharp finite-core margin that is positive on 49 of the 51 Hall cuts of
+  dimensions `8 <= n <= 10`, taken up to transposition;
 - one support-cap lemma closing the two open rows, which are the marginal
   cuts of dimensions `8` and `9`; and
 - one exact-deficit row removing all 25 `(a,b,p)=(1,1,4)` certificates from
@@ -37,7 +46,7 @@ The resulting reductions are:
 The residual trust boundary is stated rather than obscured: the local `n=4,5`
 certificates, the attributed Lu reconstruction for the remaining `n=6,7`
 cases, the two residual marginal rows for `n=8,9`, the published structural
-theorems, and Pang's `n >= 17` preprint.
+theorems, and the classical Knopp--Sinkhorn and Hwang permanent-floor inputs.
 
 ## Files
 
@@ -45,7 +54,7 @@ theorems, and Pang's `n >= 17` preprint.
 - `verify_unified_reductions.py` — exact standard-library verifier for every
   common scalar and polynomial reduction.
 - `test_unified_package.py` — ordinary/optimized-mode integration test and
-  four mutation tests, one per load-bearing ingredient.
+  five mutation tests, one per load-bearing ingredient.
 - `SOURCE_NOTES.md` — precise provenance and verification boundary.
 - `SHA256SUMS` — integrity hashes for this package, excluding the manifest.
 
@@ -86,27 +95,27 @@ now a single inequality:
 boundary maximizer
   -> shared row/column deficit
   -> maximal Li scaling  (lambda B <= A, B doubly stochastic)
-     -> one master table: eta_n(a,b) > 0 on 293 of 295 Hall cuts, n=8..16
+     -> Bernoulli exclusion: every cut for n>=11
+     -> 51-row finite core for n=8..10
+        -> 49 rows close directly
         -> two open rows (n=8, n=9 marginal): same functional, sharper Delta
 ```
 
-This subsumes four separate arguments of the previous version: the proper-cut
-proposition for `8 <= n <= 13`, the three exceptional dimension-eight rows
-with `p = 1`, the marginal quadratic for `10 <= n <= 13`, and the
-joint-deficit scaling for `14 <= n <= 16`. Dimensions `14,15,16` need no
-special treatment at all once the sharp Taylor constant is used.
+This subsumes the previous proper-cut proposition, three exceptional
+dimension-eight endpoint certificates, marginal quadratics, joint-deficit
+scaling, and the separate `n >= 17` endpoint. Dimensions `n >= 11` now need no
+two-zero Sturm computation or Taylor localization at all.
 
 Two facts make the collapse work, and both are verified exactly:
 
-1. the dominated matrix `B` inherits the two independent zeroes of `A`, so the
-   two-zero face bound applies on every cut, not only on marginal ones — and
-   it is strictly stronger than the staircase bound at the worst proper cut
-   `(a,b) = (1,1)` in every dimension;
-2. the sharp Taylor constant `beta = phi(ubar)` with
+1. for `n >= 11`, the Knopp--Sinkhorn one-zero floor closes marginal cuts and
+   Hwang's staircase floor closes proper cuts under the same Bernoulli margin;
+2. the dominated matrix `B` inherits the two independent zeroes of `A`, so a
+   stronger two-zero face bound is available throughout the finite core; and
+3. the sharp Taylor constant `beta = phi(ubar)` with
    `phi(u) = ((1-u)^n - 1 + n u)/u^2` decreasing beats the Bernoulli-style
    `binomial(n,2)(1-ubar)^(n-2)`, which would leave three extra rows open.
 
-Dimensions `4,5,6,7` remain base/residual packages, and `n >= 17` remains the
-published preprint endpoint. This is therefore a shorter proof architecture,
-not a claim that the entire theorem has become self-contained or formally
-verified.
+Dimensions `4,5,6,7` remain base/residual packages. This is therefore a
+shorter and more reusable proof architecture, not a claim that the entire
+theorem has become self-contained or formally verified.

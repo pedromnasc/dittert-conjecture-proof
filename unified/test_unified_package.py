@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 VERIFIER = HERE / "verify_unified_reductions.py"
 SUCCESS = "UNIFIED REDUCTIONS CERTIFIED"
 
-# Each mutation weakens one load-bearing ingredient of the single-inequality
+# Each mutation weakens one load-bearing ingredient of the reusable scaling
 # architecture.  The verifier must reject every one of them.
 MUTATIONS: dict[str, tuple[str, str]] = {
     "inflated_face_bound": (
@@ -31,6 +31,10 @@ MUTATIONS: dict[str, tuple[str, str]] = {
     "inflated_marginal_deficit": (
         "coefficient *= 1 + (1 - gamma(n)) ** 2",
         "coefficient *= 3",
+    ),
+    "high_range_without_one_zero_gap": (
+        "marginal_11 = bernoulli_margin(11, 10, 0, kappa(11))",
+        "marginal_11 = bernoulli_margin(11, 10, 0, gamma(11))",
     ),
 }
 
