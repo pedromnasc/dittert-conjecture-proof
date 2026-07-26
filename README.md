@@ -76,6 +76,21 @@ labeled `n=4..7` base/residual packages remain exceptional.
 This is the recommended entry point for reading the proof. The
 dimension-specific packages below remain the authoritative audit sources.
 
+## Sub-Dittert extension project
+
+The [`subdittert`](subdittert/README.md) package begins a rigorous extension
+of the same scaling architecture to the Cheon--Hwang sub-Dittert problem. It
+proves a new elementary-symmetric subset-deficit lemma and gives an exact
+Hall-cut scan for the generalized functional. A permanent lift bypasses the
+conjectural one-zero subpermanent minimizer at the first two new orders.  At
+`k=n-1`, the inherited zero and the lift zero form the same two-zero permanent
+face used in the unified Dittert proof, giving the needed floor for
+`18 <= n <= 80`.  At `k=n-2`, exact tensor-Bernstein certificates control the
+lifted `2 x 2`-zero-block face for `18 <= n <= 40`.  Converting the resulting
+boundary exclusions into full sub-Dittert theorems still requires an audit of
+the generalized structural reduction. Broader intermediate-order scans
+remain explicitly conditional.
+
 ## Local exact proof and audit material
 
 | Dimensions | Proof note | Audit and reproduction notes |
@@ -127,6 +142,13 @@ sha256sum -c SHA256SUMS
 python3 -I verify_unified_reductions.py
 python3 -O -I verify_unified_reductions.py
 python3 -I test_unified_package.py
+
+# Sub-Dittert research reductions and penultimate-order lift certificates
+cd ../subdittert
+sha256sum -c SHA256SUMS
+python3 -I verify_subdittert_reductions.py
+python3 -O -I verify_subdittert_reductions.py
+python3 -I test_subdittert_package.py
 
 # n=4: check file integrity and run three independent certificate readers
 cd ../n4

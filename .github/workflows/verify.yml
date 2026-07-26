@@ -41,6 +41,14 @@ jobs:
           python -O -I verify_unified_reductions.py
           python -I test_unified_package.py
 
+      - name: Verify sub-Dittert research package integrity
+        working-directory: subdittert
+        run: sha256sum -c SHA256SUMS
+
+      - name: Verify and test sub-Dittert reductions
+        working-directory: subdittert
+        run: python -I test_subdittert_package.py
+
       - name: Lint the attributed n=6,7 package
         if: matrix.python-version == '3.12'
         run: ruff check n6-n7
