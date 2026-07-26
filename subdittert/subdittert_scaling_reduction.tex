@@ -1,0 +1,619 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=28mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage[T1]{fontenc}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Per}{\operatorname{per}}
+\newcommand{\E}{\mathcal E}
+\newcommand{\Sper}{\mathcal P}
+
+\title{A scaling reduction for the Cheon--Hwang\\sub-Dittert problem}
+\author{Pedro Paulo Marques do Nascimento}
+\date{26 July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We begin a systematic extension of the unified Dittert scaling argument to
+the Cheon--Hwang sub-Dittert problem.  The first unconditional result is a
+sharp-at-zero subset-deficit inequality for every elementary symmetric mean.
+If a $d$-subset of a positive vector of mean one has excess $e\in[0,1]$, then
+\[
+ 1-\frac{e_k(x)}{\binom nk}
+ \ge \frac{k(k-1)}{2(n-1)d(n-d)}e^2\left(1-\frac{2e}{3}\right).
+\]
+This supplies the quadratic resource required by the same Li-scaling
+functional as in Dittert, now with homogeneity degree $k$.  We then use a
+permanent lift to bypass the conjectural one-zero subpermanent minimizer at
+the first two new orders.  At $k=n-1$, the lift produces two independent
+zeroes, giving exact Sturm certificates for $18\le n\le80$.  At $k=n-2$, it
+produces a $2\times2$ zero block plus one independent zero; repeated-support
+averaging and exact tensor-Bernstein certificates give the required face
+floor for $18\le n\le40$.  The common scalar margin excludes every Hall cut
+in both ranges, subject only to the stated positive Li-scaling structural
+reduction.  For comparison, assuming the stronger one-zero barycentre
+conjecture gives a reconnaissance table of 425 pairs with $17\le n\le40$.
+The companion standard-library checker uses exact rational arithmetic
+throughout.
+\end{abstract}
+
+\section{The sub-Dittert problem}
+
+Let $K_n$ be the nonnegative $n$-square matrices whose entries sum to $n$.
+For $A\in K_n$, write $r=(r_i)$ and $c=(c_j)$ for its row and column sums.
+Let $e_k$ be the $k$th elementary symmetric polynomial and let
+\[
+ \sigma_k(A)=\sum_{\substack{|I|=k\\|J|=k}}\Per A[I\mid J]
+\]
+be the sum of all $k$-square subpermanents.  Normalize
+\[
+ \E_k(r)=\frac{e_k(r)}{\binom nk},\qquad
+ \E_k(c)=\frac{e_k(c)}{\binom nk},\qquad
+ \Sper_k(A)=\frac{\sigma_k(A)}{\binom nk^2},\qquad
+ \gamma_{n,k}=\frac{k!}{n^k}.
+\]
+Cheon and Hwang proposed the inequality
+\begin{equation}\label{eq:subdittert}
+ \E_k(r)+\E_k(c)-\Sper_k(A)\le2-\gamma_{n,k},
+\end{equation}
+with equality only at $J_n/n$, except that $k=1$ is identically an equality
+\cite{CheonHwang1992}.  The endpoint $k=n$ is Dittert's problem, while the
+restriction to the Birkhoff polytope is the Friedland--Tverberg theorem
+\cite{Friedland1982,FriedlandGurvits2008}.  The cases $k\le2$ and $n\le3$
+were already established in the cited literature
+\cite{CheonHwang1992,CheonWanless2007}.
+
+The purpose of this note is not to claim the remaining cases.  It isolates
+the part of the Dittert mechanism which transfers without loss and identifies
+one precise face-minimization problem which would make that transfer
+effective.
+
+\section{The elementary-symmetric deficit}
+
+The next theorem is the main unconditional new ingredient.
+
+\begin{theorem}[Subset deficit]\label{thm:deficit}
+Let $2\le k\le n$, let $x_1,\ldots,x_n\ge0$ have sum $n$, and let a
+$d$-element subset have sum $d+e$, where $1\le d<n$ and $0\le e\le1$.
+Then
+\begin{equation}\label{eq:deficit}
+ 1-\E_k(x)\ge
+ \frac{k(k-1)}{2(n-1)d(n-d)}e^2\left(1-\frac{2e}{3}\right).
+\end{equation}
+In particular,
+\begin{equation}\label{eq:coarse-deficit}
+ 1-\E_k(x)\ge
+ \frac{k(k-1)}{6(n-1)d(n-d)}e^2.
+\end{equation}
+The coefficient of $e^2$ in \eqref{eq:deficit} is the exact coefficient at
+$e=0$.
+\end{theorem}
+
+\begin{proof}
+Put $m=n-d$.  Pairwise smoothing within the distinguished subset and within
+its complement cannot decrease $e_k$: with all other coordinates fixed, its
+dependence on two coordinates $s,t$ with fixed sum is
+\[
+ st\,e_{k-2}(\widehat{s,t})+(s+t)e_{k-1}(\widehat{s,t})
+   +e_k(\widehat{s,t}),
+\]
+and $st$ is maximized when $s=t$.  Consequently
+\[
+ \E_k(x)\le H(e):=\frac1{\binom nk}
+ \sum_q\binom dq\binom m{k-q}
+ \left(1+\frac ed\right)^q
+ \left(1-\frac em\right)^{k-q}.
+\]
+
+For $t\in[0,e]$ put $a=1+t/d$ and $b=1-t/m$.  Differentiating the last sum
+and using
+\[
+ \frac1d\frac{\partial}{\partial a}
+ -\frac1m\frac{\partial}{\partial b}
+\]
+shows, after deleting one variable from each level, that
+\begin{equation}\label{eq:derivative}
+ -H'(t)=\frac{k(k-1)}{(n-1)dm}\,t\,
+ \frac{e_{k-2}(a^{[d-1]},b^{[m-1]})}{\binom{n-2}{k-2}}.
+\end{equation}
+Here $a^{[d-1]}$ denotes $d-1$ repeated copies of $a$, and the normalized
+$e_0$ in the case $k=2$ is one.
+
+Maclaurin's inequality bounds the last normalized elementary symmetric mean
+below by
+\[
+ \left(a^{d-1}b^{m-1}\right)^{(k-2)/(n-2)}.
+\]
+For $0\le t\le1$, Bernoulli's inequality gives
+\[
+ a^{d-1}b^{m-1}\ge b^{m-1}
+ \ge1-\frac{m-1}{m}t\ge1-t.
+\]
+If the product is at most one, raising it to an exponent in $[0,1]$ can only
+increase it; if it exceeds one, the same normalized mean is at least one.
+Thus the final factor in \eqref{eq:derivative} is at least $1-t$ in all
+cases.  Since $H(0)=1$, integration yields
+\[
+ 1-H(e)\ge\frac{k(k-1)}{(n-1)dm}
+ \int_0^e t(1-t)\,dt
+ =\frac{k(k-1)}{2(n-1)dm}e^2\left(1-\frac{2e}{3}\right).
+\]
+Together with $\E_k(x)\le H(e)$, this proves \eqref{eq:deficit}.
+The factor in parentheses is at least $1/3$ on $[0,1]$, proving
+\eqref{eq:coarse-deficit}.  Formula \eqref{eq:derivative} at $t=0$ gives the
+claimed exact quadratic coefficient.
+\end{proof}
+
+\begin{remark}
+At $k=n$, Theorem~\ref{thm:deficit} gives the product bound
+\[
+ 1-\prod_i x_i\ge
+ \frac{n}{2d(n-d)}e^2\left(1-\frac{2e}{3}\right).
+\]
+On $e\le1/10$ its coefficient is $7n/(15d(n-d))$, slightly stronger than
+the $7n/(16d(n-d))$ coefficient used in the first unified Dittert note.
+It is not large enough by itself to replace the support-cap argument in the
+two residual Dittert rows.
+\end{remark}
+
+\section{The common scaling functional}\label{sec:scaling}
+
+Suppose that $A$ competes with the uniform matrix in
+\eqref{eq:subdittert}.  Maclaurin's inequality gives
+$\E_k(r),\E_k(c)\le1$.  Write
+\[
+ \Sper_k(A)=\gamma_{n,k}-\delta,\qquad
+ \E_k(r)=1-\rho,\qquad \E_k(c)=1-\sigma.
+\]
+Then
+\begin{equation}\label{eq:budget}
+ 0\le\delta\le\gamma_{n,k},\qquad \rho+\sigma\le\delta.
+\end{equation}
+
+Assume that the relevant structural reduction gives a positive Li scaling
+constant
+\[
+ \lambda=\min_{|I|+|J|-n=:p>0}\frac{s_A(I,J)}p,
+ \qquad u=1-\lambda,
+\]
+and a doubly stochastic $B$ satisfying $\lambda B\le A$.  Since
+$\Sper_k$ is coordinatewise monotone and homogeneous of degree $k$,
+\begin{equation}\label{eq:scaling}
+ \Sper_k(A)\ge(1-u)^k\Sper_k(B).
+\end{equation}
+
+For a tight cut put $a=n-|I|$, $b=n-|J|$, and $p=n-a-b$.  If $e$ and $f$
+are the excesses of the omitted row and column subsets, the same cut identity
+as in Dittert gives
+\begin{equation}\label{eq:cut}
+ pu\le e_++f_+.
+\end{equation}
+If Theorem~\ref{thm:deficit} has localized the positive excesses below one,
+put
+\[
+ q_{n,k}(d)=\frac{k(k-1)}{6(n-1)d(n-d)}.
+\]
+Then \eqref{eq:budget}, \eqref{eq:coarse-deficit}, and
+\eqref{eq:cut} give
+\begin{equation}\label{eq:C}
+ \delta\ge C_{n,k,a,b}u^2,
+ \qquad
+ C_{n,k,a,b}=\frac{p^2}{q_{n,k}(a)^{-1}+q_{n,k}(b)^{-1}}
+\end{equation}
+on a proper cut.  On the marginal cut $(a,b,p)=(n-1,0,1)$, the omitted-row
+excess is exactly $u$, so $C=q_{n,k}(n-1)$ without a stationarity argument.
+The localization itself is automatic whenever
+$q_{n,k}(d)>\gamma_{n,k}$: if $e\ge1$, monotonicity of $H$ and
+Theorem~\ref{thm:deficit} contradict the individual bound
+$1-\E_k(r)\le\delta\le\gamma_{n,k}$.
+
+\begin{lemma}[Conditional master exclusion]\label{lem:master}
+Suppose $\Sper_k(B)\ge M$ and \eqref{eq:C} holds.  If
+\begin{equation}\label{eq:margin}
+ M-\gamma_{n,k}-\frac{k^2M^2}{4C}>0,
+\end{equation}
+then the cut cannot belong to a competing boundary matrix.
+\end{lemma}
+
+\begin{proof}
+Equations \eqref{eq:scaling} and \eqref{eq:C}, followed by Bernoulli's
+inequality, give
+\[
+ 0=\Sper_k(A)-\gamma_{n,k}+\delta
+ \ge M(1-u)^k-\gamma_{n,k}+Cu^2
+ \ge M-\gamma_{n,k}-kMu+Cu^2.
+\]
+Completing the square contradicts \eqref{eq:margin}.
+\end{proof}
+
+\section{The one-zero face problem}
+
+Let $\Omega_n^{(1)}=\{B\in\Omega_n:b_{11}=0\}$.  Its barycentre $B_n^0$ has
+entries
+\[
+ b^0_{11}=0,\qquad b^0_{1j}=b^0_{i1}=\alpha:=\frac1{n-1},\qquad
+ b^0_{ij}=\beta:=\frac{n-2}{(n-1)^2}\quad(i,j>1).
+\]
+
+\begin{conjecture}[One-zero subpermanent face]\label{conj:face}
+For every $2\le k\le n$ and every $B\in\Omega_n^{(1)}$,
+\[
+ \Sper_k(B)\ge\Sper_k(B_n^0).
+\]
+\end{conjecture}
+
+This is a theorem at both endpoints.  For $k=2$,
+\[
+ \sigma_2(B)=\frac{n^2-2n+\|B\|_F^2}{2},
+\]
+and $B_n^0$ is the Frobenius projection of $J_n/n$ onto the affine face
+$b_{11}=0$.  For $k=n$, Conjecture~\ref{conj:face} is the one-zero theorem of
+Knopp and Sinkhorn~\cite{KnoppSinkhorn1982}.  We do not know a proof for every
+intermediate $k$.
+
+Counting a $k$-matching according to whether it contains the exceptional row
+and column gives the exact candidate floor
+\begin{align}\label{eq:Mstar}
+ M^*_{n,k}:={}&\Sper_k(B_n^0)\\
+ =\frac1{\binom nk^2}\bigg\{&
+ \binom{n-1}k^2k!\beta^k
+ +2\binom{n-1}{k-1}\binom{n-1}k k!\alpha\beta^{k-1}\notag\\
+ &+\binom{n-1}{k-1}^2(k-1)^2(k-2)!\alpha^2\beta^{k-2}
+ \bigg\}.\notag
+\end{align}
+The first line counts matchings containing neither exceptional vertex, the
+second exactly one, and the third both while avoiding the forbidden edge.
+Friedland--Tverberg and its equality case imply
+$M^*_{n,k}>\gamma_{n,k}$.
+
+\section{A permanent lift and the penultimate order}
+
+There is a useful way to replace a subpermanent face problem by an ordinary
+permanent face problem.  Put $s=n-k$.  For $B\in\Omega_n$, define the
+$(n+s)$-square matrix
+\begin{equation}\label{eq:lift}
+ \widehat B=
+ \begin{pmatrix}
+  (k/n)B & J_{n,s}/n\\
+  J_{s,n}/n & 0_{s,s}
+ \end{pmatrix}.
+\end{equation}
+Every row and column sum of $\widehat B$ is one.  In a term of
+$\Per\widehat B$, all $s$ bottom rows must use distinct columns in the first
+block and all $s$ rightmost columns must use distinct rows in the top block.
+The remaining $k$ rows and columns contribute a $k$-subpermanent of $B$.
+Consequently
+\begin{equation}\label{eq:lift-identity}
+ \Per\widehat B
+ =\frac{(s!)^2k^k}{n^{2n-k}}\,\sigma_k(B).
+\end{equation}
+Thus a prescribed zero of $B$ is carried into a permanent face which also
+contains the prescribed $s$-square zero block in \eqref{eq:lift}.
+
+For $k=n-1$, the lift has order $N=n+1$ and its bottom-right block is a
+single zero.  If $B$ has a prescribed zero, $\widehat B$ therefore has two
+independent zeroes.  The two-zero averaging reduction used in the unified
+Dittert proof applies.  With $m=N-2$, a minimizer can be reduced to
+\begin{align}
+ P_N(x)&=m!x^{m-2}\{x^2a^2+2mxab^2+m(m-1)b^4\},\label{eq:two-zero-P}\\
+ a&=\frac{2-m+m^2x}{2},\qquad
+ b=\frac{1-mx}{2},\qquad
+ \frac{m-2}{m^2}\le x\le\frac1m.\label{eq:two-zero-range}
+\end{align}
+Here Minc's averaging theorem is the published input
+\cite{Minc1984}.  The subsequent equalization is elementary: if the two
+exceptional parameters have sum $z$ and product $q$, the derivative of the
+permanent bracket with respect to $q$ is at most
+\[
+ \frac{m^2+m+2}{2}z^2-mz-1.
+\]
+This convex quadratic is negative at both endpoints of $0\le z\le2/m$ when
+$m\ge4$, so $q$ is maximal and the parameters are equal.
+
+Write
+\[
+ \kappa_N=(N-2)!\left(\frac{N-2}{(N-1)^2}\right)^{N-2},
+ \qquad L_N=\kappa_N\left(1+\frac1{2N^2}\right).
+\]
+For every $19\le N\le81$, the exact checker constructs $P_N-L_N$ in
+$\mathbb Q[x]$, proves it positive at the two endpoints of the complete
+interval in \eqref{eq:two-zero-range}, and obtains a zero Sturm root count in
+the open interval.  Hence every doubly stochastic matrix of those orders with
+two prescribed independent zeroes has permanent greater than $L_N$.
+
+Combining this certificate with \eqref{eq:lift-identity} gives the following
+genuine face bound; it does not assume Conjecture~\ref{conj:face}.
+
+\begin{theorem}[Penultimate one-zero floor]\label{thm:penultimate-floor}
+For $18\le n\le80$ and every $B\in\Omega_n^{(1)}$,
+\begin{equation}\label{eq:penultimate-floor}
+ \Sper_{n-1}(B)>
+ \gamma_{n,n-1}\left(1+\frac1{2(n+1)^2}\right).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Apply the two-zero bound to \eqref{eq:lift} with $s=1$ and $N=n+1$.
+Since $\binom n{n-1}=n$, \eqref{eq:lift-identity} gives
+\[
+ \Sper_{n-1}(B)
+ =\Per\widehat B\,\frac{n^{n-1}}{(n-1)^{n-1}}.
+\]
+The same factor sends $\kappa_{n+1}$ exactly to
+$(n-1)!/n^{n-1}=\gamma_{n,n-1}$, proving
+\eqref{eq:penultimate-floor}.
+\end{proof}
+
+\begin{proposition}[Penultimate Hall margins]\label{prop:penultimate-margins}
+Assume a hypothetical boundary competitor admits the positive Li scaling
+used in Section~\ref{sec:scaling}.  For every $18\le n\le80$ at $k=n-1$,
+each Hall cut is excluded by Lemma~\ref{lem:master} with the floor
+\eqref{eq:penultimate-floor}.
+\end{proposition}
+
+The checker verifies all $41551$ cut inequalities in
+Proposition~\ref{prop:penultimate-margins} exactly.  The same conservative
+margin does not close $n=17$; that is a limitation of this estimate, not a
+counterexample.  The remaining qualification is structural rather than a
+face-minimization conjecture: the positive-support and decomposability chain
+for the generalized functional still needs a source-level audit.
+
+\section{The second lift: order \texorpdfstring{$k=n-2$}{k=n-2}}
+
+The next order produces a different but still small prescribed-zero face.
+Set $s=2$ in \eqref{eq:lift}.  If $B\in\Omega_n^{(1)}$, then $\widehat B$ has
+order $n+2$, a prescribed $2\times2$ bottom-right zero block, and one
+additional zero in an independent row and column.  Let $\mathcal F_n$ denote
+this face.
+
+Put $r=n-1$.  The rows and columns of the zero pattern fall into groups of
+sizes $1,r,2$.  Minc's repeated-support averaging theorem permits a permanent
+minimizer on $\mathcal F_n$ to be chosen with every corresponding block
+constant; this is the same use of that theorem made explicitly in
+\cite{PulaSongWanless2011}.  The row and column equations then force the
+two-parameter form
+\begin{equation}\label{eq:second-face-matrix}
+ Y(b,d)=
+ \begin{pmatrix}
+  0 & a\mathbf1_r^{\mathsf T} & b\mathbf1_2^{\mathsf T}\\
+  c\mathbf1_r & xJ_r & yJ_{r,2}\\
+  d\mathbf1_2 & zJ_{2,r} & 0_2
+ \end{pmatrix},
+ \qquad 0\le b,d\le\frac12,
+\end{equation}
+where
+\begin{equation}\label{eq:second-face-entries}
+ a=\frac{1-2b}{r},\quad c=\frac{1-2d}{r},\quad
+ x=\frac{r-3+2(b+d)}{r^2},\quad
+ y=\frac{1-b}{r},\quad z=\frac{1-d}{r}.
+\end{equation}
+
+There is a compact exact permanent formula.  Put $p=b+d$, $q=bd$, and retain
+$x=(r-3+2p)/r^2$.  Then
+\begin{align}
+ F_n(p,q):={}&\Per Y(b,d)\notag\\
+={}&\frac{(r!)^2}{(r-3)!r^6}x^{r-3}
+ (1-2p+4q)(1-p+q)^2\notag\\
+&+\frac{2(r!)^2}{(r-2)!r^4}x^{r-2}
+ (1-p+q)\{p+(2p-6)q\}\label{eq:second-face-permanent}\\
+&+\frac{4(r!)^2}{(r-1)!r^2}x^{r-1}q(1-p+q).\notag
+\end{align}
+Indeed, let $e\in\{0,1\}$ record whether the exceptional row is matched to
+one of the final two columns, and let $h\in\{0,1\}$ record whether a final
+row is matched to the exceptional column.  The regular-to-regular block then
+contains $r-3+e+h$ matches.  The four choices of $(e,h)$, with their exact
+multinomial counts, give the three lines of
+\eqref{eq:second-face-permanent}; the two mixed choices combine in the middle
+line.  The checker also reconstructs this bivariate polynomial from literal
+exact permanents at $110$ rational matrices of orders six through eight.
+
+Define the lifted uniform value
+\begin{equation}\label{eq:second-base}
+ G_n=\frac{(n-2)!(n-2)^{n-2}(n-1)^2}{n^{2n-2}}.
+\end{equation}
+
+\begin{theorem}[Second-lift face floor]\label{thm:second-face-floor}
+For every $18\le n\le40$ and every $Y\in\mathcal F_n$,
+\begin{equation}\label{eq:second-face-floor}
+ \Per Y>G_n\left(1+\frac1{3n^2}\right).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+It remains to prove the bound for the complete square
+$0\le b,d\le1/2$ in \eqref{eq:second-face-matrix}.  Its image under
+$(b,d)\mapsto(p,q)$ is the lens
+\[
+ 0\le p\le1,\qquad
+ \max\left(0,\frac p2-\frac14\right)\le q\le\frac{p^2}{4}.
+\]
+Introduce $0\le w\le1$.  The two halves of this lens are parameterized
+exactly by
+\begin{align*}
+ 0\le p\le\frac12:&\qquad q=\frac{wp^2}{4},\\
+ \frac12\le p\le1:&\qquad
+ q=\frac{2p-1+w(p-1)^2}{4}.
+\end{align*}
+For each of the $23$ dimensions, the checker substitutes these expressions
+into
+\[
+ F_n(p,q)-G_n\left(1+\frac1{3n^2}\right),
+\]
+converts the result exactly to the tensor Bernstein basis on the two
+rectangles, and quarter-splits only a box having a nonpositive coefficient.
+Depth two produces eight terminal boxes per dimension.  Every Bernstein
+coefficient on all $184$ terminal boxes is a strictly positive rational
+number.  The convex-hull property of the Bernstein basis proves
+\eqref{eq:second-face-floor} on the whole lens, and Minc's averaging reduction
+then proves it on $\mathcal F_n$.
+\end{proof}
+
+The lift identity now translates this ordinary permanent floor back without
+loss.  At $s=2$, \eqref{eq:lift-identity} reads
+\[
+ \Per\widehat B=
+ \frac{4(n-2)^{n-2}}{n^{n+2}}\,\sigma_{n-2}(B),
+\]
+and hence
+\begin{equation}\label{eq:second-translation}
+ \Sper_{n-2}(B)=\Per\widehat B\,
+ \frac{n^n}{(n-1)^2(n-2)^{n-2}}.
+\end{equation}
+The factor in \eqref{eq:second-translation} sends $G_n$ exactly to
+$\gamma_{n,n-2}$.
+
+\begin{theorem}[Antepenultimate one-zero floor]\label{thm:antepenultimate-floor}
+For $18\le n\le40$ and every $B\in\Omega_n^{(1)}$,
+\begin{equation}\label{eq:antepenultimate-floor}
+ \Sper_{n-2}(B)>
+ \gamma_{n,n-2}\left(1+\frac1{3n^2}\right).
+\end{equation}
+This conclusion does not assume Conjecture~\ref{conj:face}.
+\end{theorem}
+
+\begin{proposition}[Antepenultimate Hall margins]
+Assume a hypothetical boundary competitor admits the positive Li scaling of
+Section~\ref{sec:scaling}.  For every $18\le n\le40$ at $k=n-2$, all Hall
+cuts are excluded by Lemma~\ref{lem:master} with the floor
+\eqref{eq:antepenultimate-floor}.
+\end{proposition}
+
+The exact scan contains $23$ pairs and $4781$ Hall cuts.  If the analogous
+candidate floor is inserted at $n=17$, the conservative scalar margin leaves
+five $p=1$ cuts open, so $18$ is the exact starting point for the present
+certificate and deficit constants.
+
+\section{Exact conditional reconnaissance}
+
+The companion checker substitutes $M=M^*_{n,k}$ in
+Lemma~\ref{lem:master}, uses the conservative coefficient
+\eqref{eq:coarse-deficit}, verifies the $e<1$ localization separately for
+each omitted subset, and enumerates every Hall cut up to transposition.
+Conditional on Conjecture~\ref{conj:face} and on the positive Li-scaling
+structural reduction, every cut closes in the following bands:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Dimension & Orders certified by the conditional scalar margin \\
+\midrule
+$17$ & $16\le k\le17$ \\
+$18$ & $14\le k\le18$ \\
+$19$ & $14\le k\le19$ \\
+$20$ & $13\le k\le20$ \\
+$21$ & $13\le k\le21$ \\
+$22\le n\le26$ & $12\le k\le n$ \\
+$27\le n\le39$ & $11\le k\le n$ \\
+$40$ & $10\le k\le40$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+There are $425$ pairs $(n,k)$ and $104001$ individual Hall cuts in this
+table.  These are exact rational comparisons, but the word
+\emph{conditional} is essential: the checker evaluates the consequence of
+Conjecture~\ref{conj:face}; it does not prove that conjecture by computation.
+Likewise, this note has not audited which of the Cheon--Hwang positive-support
+and decomposability results provide the precise structural hypothesis used
+above.
+
+Within this table, Conjecture~\ref{conj:face} is no longer needed for
+$k=n-1$ or $k=n-2$ when $18\le n\le40$: those face floors are supplied by
+Theorems~\ref{thm:penultimate-floor} and
+\ref{thm:antepenultimate-floor}.  The positive-scaling structural hypothesis
+remains in force, so these rows are genuine face and scalar exclusions but
+not yet advertised as complete sub-Dittert theorems.
+
+The table is reconnaissance rather than an optimized endpoint.  It stops at
+$n=40$ to give a finite auditable target, not because the mechanism stops
+there.  The exact cubic deficit \eqref{eq:deficit}, sharper localization, and
+cut-specific subpermanent floors have deliberately not yet been spent.
+
+\section{Verification boundary and next lemma}
+
+The standard-library program \texttt{verify\_subdittert\_reductions.py}
+checks, using integer and rational arithmetic only:
+\begin{enumerate}
+\item $4323$ instances of the exact derivative factorization
+      \eqref{eq:derivative}, including its sharp quadratic coefficient;
+\item the lift identity \eqref{eq:lift-identity} against independent exact
+      permanent and matching dynamic programs in $10$ small cases;
+\item the matching formula \eqref{eq:Mstar} against an independent exact
+      row/column-mask enumeration for every $3\le n\le9$ and $2\le k\le n$;
+\item the strict comparison $M^*_{n,k}>\gamma_{n,k}$ in $3159$ pairs through
+      $n=80$;
+\item the two-zero polynomial \eqref{eq:two-zero-P} against $24$ literal exact
+      permanent evaluations, enough to determine the tested polynomials;
+\item $63$ exact two-zero Sturm certificates in lift orders $19$ through
+      $81$, followed by all $41551$ penultimate Hall-cut margins;
+\item the second-lift formula \eqref{eq:second-face-permanent} against $110$
+      literal exact permanents, followed by $184$ tensor-Bernstein leaves and
+      all $4781$ antepenultimate Hall-cut margins; and
+\item the localization and Bernoulli margin on all $104001$ cuts in the
+      displayed conditional table.
+\end{enumerate}
+The first item checks a general symbolic identity on a broad finite grid but
+does not replace its algebraic proof above.  The face formula and lift formula
+are counting identities.  The first two new face obstacles have now been
+bypassed, although conversion into full sub-Dittert theorems still requires
+the structural audit stated above.
+
+The lift identifies the next target just as sharply.  At $k=n-3$ it produces
+an order-$(n+3)$ permanent face with a prescribed $3\times3$ zero block and
+one additional independent zero.  A sufficiently strong permanent floor on
+that face could treat the third new sub-Dittert order without proving the
+full one-zero subpermanent Conjecture~\ref{conj:face}.  More generally, order
+$k$ corresponds to an $(n-k)\times(n-k)$ zero-block permanent problem.
+
+\small
+\begin{thebibliography}{99}
+
+\bibitem{CheonHwang1992}
+G.-S. Cheon and S.-G. Hwang,
+\emph{Maximization of a matrix function related to the Dittert conjecture},
+Linear Algebra Appl. 165 (1992), 153--165.
+\href{https://doi.org/10.1016/0024-3795(92)90234-2}{doi:10.1016/0024-3795(92)90234-2}.
+
+\bibitem{CheonWanless2007}
+G.-S. Cheon and I. M. Wanless,
+\emph{An interpretation of the Dittert conjecture in terms of semi-matchings},
+Discrete Math. 307 (2007), 2501--2507.
+\href{https://doi.org/10.1016/j.disc.2007.01.008}{doi:10.1016/j.disc.2007.01.008}.
+
+\bibitem{Friedland1982}
+S. Friedland,
+\emph{A proof of a generalized van der Waerden conjecture on permanents},
+Linear Multilinear Algebra 11 (1982), 107--120.
+
+\bibitem{FriedlandGurvits2008}
+S. Friedland and L. Gurvits,
+\emph{Generalized Friedland--Tverberg inequality: applications and extensions},
+Electron. J. Combin. 15 (2008), R20.
+\href{https://arxiv.org/abs/math/0603410}{arXiv:math/0603410}.
+
+\bibitem{KnoppSinkhorn1982}
+M. Knopp and R. Sinkhorn,
+\emph{Minimum permanents of doubly stochastic matrices with at least one zero entry},
+Linear Multilinear Algebra 11 (1982), 351--355.
+
+\bibitem{Minc1984}
+H. Minc,
+\emph{Minimum permanents of doubly stochastic matrices with prescribed zero entries},
+Linear Multilinear Algebra 15 (1984), 225--243.
+\href{https://doi.org/10.1080/03081088408817592}{doi:10.1080/03081088408817592}.
+
+\bibitem{PulaSongWanless2011}
+K. Pula, S.-Z. Song, and I. M. Wanless,
+\emph{Minimum permanents on two faces of the polytope of doubly stochastic matrices},
+Linear Algebra Appl. 434 (2011), 232--238.
+\href{https://doi.org/10.1016/j.laa.2010.08.015}{doi:10.1016/j.laa.2010.08.015}.
+
+\end{thebibliography}
+
+\end{document}
