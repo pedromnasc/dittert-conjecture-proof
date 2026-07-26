@@ -22,10 +22,13 @@ the recent preprint still need independent expert review. The `n=6,7` link is
 an attributed reconstruction, not an unrelated independent discovery.
 
 The [`unified`](unified/README.md) package is now the recommended mathematical
-entry point. It factors the finite range into a common two-zero bound, a
-common subset-deficit lemma, a common proper-cut inequality, and two scaling
-arguments. This materially reduces the visible case split, but does not alter
-the provenance or review status summarized here.
+entry point. It reduces the finite range to a single scaling functional
+`Psi(u) = M (1-u)^n - gamma_n + Delta(u)`, whose quadratic form gives one
+closed-form margin that is positive on 293 of the 295 Hall cuts of
+`8 <= n <= 16`. The two open rows are the marginal cuts of dimensions `8` and
+`9`, and they close with the same functional and a sharper deficit bound. This
+materially reduces the visible case split, but does not alter the provenance
+or review status summarized here.
 
 The convention in the literature starts at `n=2`. If `n=1` is included, the
 only admissible matrix is `[1]`, and both sides of the asserted inequality are

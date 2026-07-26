@@ -57,13 +57,21 @@ boundary, and citation guidance.
 
 ## Unified proof architecture
 
-The [unified proof package](unified/README.md) reorganizes the finite-range
-chain around four common lemmas instead of one presentation per dimension.
-Its [nine-page proof note](unified/dittert_unified_proof.pdf) uses one
-two-zero-face bound for `n=6..16`, one proper-cut inequality for `n=8..13`,
-one marginal inequality for `n=10..13`, and one joint-scaling inequality for
-`n=14..16`. Only the `n=8,9` support lemmas and the honestly labeled
-`n=4..7` base/residual packages remain exceptional.
+The [unified proof package](unified/README.md) reduces the finite-range chain
+to a single scalar inequality instead of one presentation per dimension. Its
+[proof note](unified/dittert_unified_proof.tex) shows that every boundary
+maximizer is excluded by one contradiction functional
+
+```text
+Psi(u) = M (1-u)^n - gamma_n + Delta(u),
+```
+
+in which only the permanent floor `M` and the deficit bound `Delta` change.
+With the quadratic deficit bound this has a closed-form minimum `eta_n(a,b)`
+that is positive on **293 of the 295 Hall cuts of `n=8..16`**. The two open
+rows are the marginal cuts of dimensions `8` and `9`, closed by the same
+functional with a sharper `Delta`. Only those two rows and the honestly
+labeled `n=4..7` base/residual packages remain exceptional.
 
 This is the recommended entry point for reading the proof. The
 dimension-specific packages below remain the authoritative audit sources.

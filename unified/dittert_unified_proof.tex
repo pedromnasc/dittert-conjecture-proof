@@ -8,12 +8,14 @@
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
 \newcommand{\PhiD}{\Phi}
 \newcommand{\Per}{\operatorname{per}}
 \newcommand{\QQ}{\mathbb Q}
 \newcommand{\e}{\mathrm e}
 
-\title{A unified finite-range proof architecture\\for Dittert's conjecture}
+\title{One scaling inequality for the finite range\\of Dittert's conjecture}
 \author{Pedro Paulo Marques do Nascimento}
 \date{25 July 2026}
 
@@ -21,18 +23,23 @@
 \maketitle
 
 \begin{abstract}
-This note reorganizes the assembled proof of Dittert's conjecture around four
-common inequalities instead of separate arguments in each dimension.  A
-single two-zero-face bound is used for $6\le n\le16$; a single subset-deficit
-lemma excludes every proper Hall cut for $8\le n\le13$ apart from three
-elementary $n=8$ endpoint rows; one quadratic argument excludes all marginal
-cuts for $10\le n\le13$; and joint-deficit scaling treats $14\le n\le16$.
-Only two small support-stationarity lemmas remain for $n=8,9$.  The
-attributed $n=6,7$ reconstruction remains a separate trust boundary, although
-a new scalar argument removes 25 of its 98 four-variable $n=6$ certificates.
-All new finite comparisons are checked exactly by one standard-library
-program.  The note is a unified exposition and reduction of the existing
-working-proof chain, not a claim of formal verification or peer review.
+This note reduces the finite part of the assembled proof of Dittert's
+conjecture to a single scalar inequality.  Every boundary maximizer dominates
+a scaled doubly stochastic matrix, and the resulting contradiction is measured
+by one functional $\Psi(u)=M(1-u)^n-\gamma_n+\Delta(u)$, in which only the
+permanent floor $M$ and the deficit bound $\Delta$ change from case to case.
+With the quadratic deficit bound, one closed-form margin $\eta_n(a,b)$ is
+positive on $293$ of the $295$ Hall cuts of the dimensions $8\le n\le16$; the
+two open rows are the marginal cuts of dimensions eight and nine, and they
+close with the same functional and a sharper $\Delta$.  This removes the
+earlier separate proper-cut proposition, the three exceptional dimension-eight
+endpoint rows, the marginal quadratic for $10\le n\le13$, and the
+joint-deficit argument for $14\le n\le16$.  The attributed $n=6,7$
+reconstruction remains a separate trust boundary, although the same functional
+removes $25$ of its $98$ four-variable $n=6$ certificates.  All finite
+comparisons are checked exactly by one standard-library program.  The note is
+a unified exposition and reduction of the existing working-proof chain, not a
+claim of formal verification or peer review.
 \end{abstract}
 
 \section{Statement and scope}
@@ -58,28 +65,27 @@ The assembled sources and exact certificate packages listed in
 Table~\ref{tab:scope} prove Dittert's conjecture for every integer $n\ge2$.
 \end{theorem}
 
-The word \emph{assembled} is important.  The analytic results cited below
-and the two residual certificate lemmas are inputs, not consequences of the
-new verifier.  The contribution of this note is to make the common spine and
-the remaining exceptions visible.
+The word \emph{assembled} is important.  The analytic results cited below and
+the residual certificate families are inputs, not consequences of the new
+verifier.  The contribution of this note is to show that the finite range is
+governed by one inequality, and to make the remaining exceptions visible
+rather than distributed across nine dimension-specific arguments.
 
 \begin{table}[ht]
 \centering
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{18mm}p{48mm}p{65mm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{18mm}p{52mm}p{61mm}@{}}
 \toprule
 Range & Main argument here & External or residual input \\
 \midrule
 $2,3$ & assembled endpoint & Sinkhorn and Hwang \\
 $4,5$ & base case & local exact SOS/certificate packages \\
-$6$ & one new scalar removal & Lu reconstruction: remaining $73$ two-sided
-four-variable and $10$ one-sided certificates \\
+$6$ & one exact-deficit row of the master table & Lu reconstruction:
+remaining $73$ two-sided four-variable and $10$ one-sided certificates \\
 $7$ & common notation only & Lu reconstruction and its exact certificates \\
-$8,9$ & common face, deficit, and cut arguments & one support-stationarity
-lemma per dimension \\
-$10$--$13$ & entirely common scalar architecture & published structural and
-face-minimization theorems \\
-$14$--$16$ & one joint-deficit inequality & published structural and
-face-minimization theorems \\
+$8,9$ & the master table closes every Hall cut but the marginal one &
+one support-cap lemma covering both dimensions \\
+$10$--$16$ & the master table closes every Hall cut & published structural
+and face-minimization theorems \\
 $n\ge17$ & assembled endpoint & Pang's preprint \\
 \bottomrule
 \end{tabular}
@@ -131,9 +137,88 @@ Then
  \qquad \rho+\sigma\le\delta,
  \qquad R,C\ge1-\delta.
 \end{equation}
-This shared row--column deficit is the resource used in every range.
+This shared row--column deficit is the resource spent in every case below.
 
-\section{One permanent gap for eleven dimensions}
+\section{The scaling functional}
+
+Define Li's scaling constant
+\begin{equation}\label{eq:lambda}
+ \lambda=\min_{p:=|I|+|J|-n>0}\frac{s_A(I,J)}p .
+\end{equation}
+Full indecomposability gives $0<\lambda\le1$, and Li's theorem produces a
+doubly stochastic $B$ with
+\begin{equation}\label{eq:domination}
+ \lambda B\le A,\qquad\text{hence}\qquad P\ge\lambda^n\Per B .
+\end{equation}
+For a cut realizing the minimum in \eqref{eq:lambda} put
+\[
+ a=n-|I|,\qquad b=n-|J|,\qquad p=n-a-b\ge1,\qquad u=1-\lambda,
+\]
+and assume $a\ge b$ after transposing if necessary.  Everything that follows
+is driven by the single quantity $u$.
+
+\begin{lemma}[Master scaling lemma]\label{lem:master}
+Let $M\le\Per B$ and let $\bar u\in(0,1)$ and $\Delta$ be such that the
+scaling parameter satisfies $u\le\bar u$ and $\delta\ge\Delta(u)$.  If
+\[
+ \Psi(u):=M(1-u)^n-\gamma_n+\Delta(u)>0
+ \qquad\text{for every }u\in[0,\bar u],
+\]
+then $A$ is not a boundary maximizer.
+\end{lemma}
+
+\begin{proof}
+By definition $P=\gamma_n-\delta$, so $P-\gamma_n+\delta=0$.  On the other
+hand \eqref{eq:domination} gives
+$P-\gamma_n+\delta\ge M(1-u)^n-\gamma_n+\Delta(u)=\Psi(u)>0$.
+\end{proof}
+
+The whole finite range is an application of Lemma~\ref{lem:master} with three
+successively sharper choices of $\Delta$.  The first is quadratic and admits a
+closed-form minimum.
+
+\begin{lemma}[Quadratic form]\label{lem:quadratic}
+Let $\Delta(u)=Cu^2$ with $C>0$, and let $\bar u$ be rational with
+$\bar u^2\ge\gamma_n/C$.  Put
+\begin{equation}\label{eq:beta}
+ \beta=\varphi(\bar u),\qquad
+ \varphi(u)=\frac{(1-u)^n-1+nu}{u^2}.
+\end{equation}
+Then $u\le\bar u$ and
+\begin{equation}\label{eq:eta}
+ \min_{0\le u\le\bar u}\Psi(u)\ \ge\
+ \eta:=M-\gamma_n-\frac{n^2M^2}{4(C+\beta M)} .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Feasibility is \eqref{eq:budget}: $Cu^2\le\delta\le\gamma_n$ forces
+$u^2\le\gamma_n/C\le\bar u^2$.  Taylor's theorem with integral remainder gives
+the identity
+\[
+ \varphi(u)=n(n-1)\int_0^1(1-t)(1-ut)^{n-2}\,\mathrm dt ,
+\]
+whose integrand decreases in $u$ for every $t\in[0,1]$; hence $\varphi$
+decreases and $\varphi(u)\ge\beta$ on $(0,\bar u]$.  Therefore
+$(1-u)^n\ge1-nu+\beta u^2$ there, and
+\[
+ \Psi(u)\ge M-\gamma_n-nMu+(C+\beta M)u^2 .
+\]
+Completing the square in $u$ gives \eqref{eq:eta}.
+\end{proof}
+
+\begin{remark}
+The sharp constant \eqref{eq:beta} matters.  Replacing it by the cruder
+Bernoulli-style bound $\varphi(\bar u)\ge\binom n2(1-\bar u)^{n-2}$ leaves
+five rows of the table in Section~\ref{sec:table} open instead of two.  The
+three extra rows are exactly the dimension-eight cuts with $p=1$, which needed
+a separate binomial certificate in the previous version of this note.  The
+verifier checks that this set is exactly $\{(6,1),(5,2),(4,3)\}$.
+\end{remark}
+
+\section{The two inputs}
+
+\subsection{The permanent floor \texorpdfstring{$M$}{M}}
 
 Let $\Omega_n^{(2)}$ be the face of the Birkhoff polytope with prescribed
 zeroes at $(1,2)$ and $(2,1)$.  Put $m=n-2$.  Averaging, followed by a direct
@@ -148,14 +233,14 @@ where
  a&=\frac{2-m+m^2x}{2},\qquad b=\frac{1-mx}{2}.
 \end{align}
 For completeness, if the two exceptional block parameters have sum $s$ and
-product $p$, differentiation of the permanent bracket gives
+product $q$, differentiation of the permanent bracket gives
 \[
- \frac{\partial E_m}{\partial p}
- =2m(m-1)p+(m+1)s^2-ms-1<0
+ \frac{\partial E_m}{\partial q}
+ =2m(m-1)q+(m+1)s^2-ms-1<0
  \quad(0\le s\le2/m),
 \]
-because $p\le s^2/4$ and the resulting convex quadratic is negative at both
-endpoints.  Thus $p$ is maximal and the parameters are equal, proving
+because $q\le s^2/4$ and the resulting convex quadratic is negative at both
+endpoints.  Thus $q$ is maximal and the parameters are equal, proving
 \eqref{eq:Pnx}.
 
 Define the single symbolic lower bound
@@ -201,10 +286,36 @@ $C_m(0)=-8$, and $C_m(2/m)=8/m$.  Thus $P_n$ has one interior minimum.
 The program checks this factorization and every strict rational comparison.
 \end{proof}
 
-\section{A common subset-deficit lemma}
+Because $\lambda>0$, the matrix $B$ of \eqref{eq:domination} vanishes wherever
+$A$ does, so $B$ inherits two zeroes in distinct rows and columns and
+Lemma~\ref{lem:face} applies to it.  This is available on \emph{every} cut,
+and it is the reason no separate treatment of marginal cuts is needed.
 
-The next lemma is the main simplification.  It replaces dimension-specific
-Pinsker constants and cut tables.
+A tight cut gives a second, usually larger floor.  Equality in
+\eqref{eq:domination} forces $B[I^c,J^c]=0$, so Hwang's staircase theorem
+gives $\Per B\ge\nu_{n,a,b}$ with
+\begin{equation}\label{eq:nu}
+ \nu_{n,a,b}=\frac{\gamma_{n-a}\gamma_{n-b}}{\gamma_p}.
+\end{equation}
+We may use whichever floor is larger:
+\begin{equation}\label{eq:M}
+ M_{n,a,b}=\max\{\nu_{n,a,b},\,L_n^*\}.
+\end{equation}
+
+\begin{remark}[Where the staircase floor is weakest]\label{rem:tau}
+Write $\tau_k=\gamma_{k-1}/\gamma_k=(1+\frac1{k-1})^{k-1}$, which increases in
+$k$.  Then
+\[
+ \frac{\nu_{n,a+1,b}}{\nu_{n,a,b}}=\frac{\tau_{n-a}}{\tau_{p}}>1
+ \qquad(p<n-a),
+\]
+so among proper cuts $\nu$ is smallest at $a=b=1$.  There
+$\nu_{n,1,1}<L_n^*$ in every dimension $6\le n\le16$, so the worst proper cut
+is carried by the face bound, not by the staircase bound.  Both facts are
+verified exactly.
+\end{remark}
+
+\subsection{The deficit coefficient \texorpdfstring{$C$}{C}}
 
 \begin{lemma}[Uniform subset deficit]\label{lem:subset}
 Let $8\le n\le16$.  Let $x_1,\ldots,x_n>0$ have sum $n$, product $X\ge
@@ -249,239 +360,170 @@ which proves \eqref{eq:subset-bound}.  All endpoint constants are checked as
 exact fractions.
 \end{proof}
 
-\section{Maximal Li scaling and proper cuts}
-
-Define
-\begin{equation}\label{eq:lambda}
- \lambda=\min_{p:=|I|+|J|-n>0}\frac{s_A(I,J)}p.
-\end{equation}
-Full indecomposability gives $0<\lambda\le1$.  Li's theorem produces a
-doubly stochastic $B$ such that
-\begin{equation}\label{eq:domination}
- \lambda B\le A,\qquad P\ge\lambda^n\Per B.
-\end{equation}
-For a minimizing cut put
-\[
- a=n-|I|,\qquad b=n-|J|,\qquad p=n-a-b>0.
-\]
-The whole cut $a=b=0$ makes $A$ doubly stochastic and is excluded by van der
-Waerden and the boundary assumption.  A marginal cut has exactly one of
-$a,b$ zero.  We first dispose of every proper cut, where $a,b\ge1$.
-
-Let
+Let $e$ and $f$ be the excesses of the omitted lines,
 \[
  e=\sum_{i\in I^c}r_i-a,\qquad
- f=\sum_{j\in J^c}c_j-b,\qquad s=p(1-\lambda).
+ f=\sum_{j\in J^c}c_j-b .
 \]
-The cut identity gives $s\le e_++f_+$.  Lemma~\ref{lem:subset} and
-\eqref{eq:budget}, followed by the sharp two-variable quadratic
-minimization, give
-\begin{equation}\label{eq:s-deficit}
- \delta\ge c_{n,a,b}s^2,
- \qquad
- c_{n,a,b}=\frac{7n}{16S_{n,a,b}},
- \quad S_{n,a,b}=a(n-a)+b(n-b).
+Since $s_A(I,J)\ge\sum_{i\in I}r_i-\sum_{j\in J^c}c_j=p-e-f$ and
+$s_A(I,J)=\lambda p$, the cut identity is
+\begin{equation}\label{eq:cut-identity}
+ pu\le e_++f_+ .
 \end{equation}
-Tightness in \eqref{eq:domination} forces $B[I^c,J^c]=0$.  Hwang's
-staircase theorem therefore gives
-\begin{equation}\label{eq:nu}
- \Per B\ge\nu_{n,a,b}:=
- \frac{\gamma_{n-a}\gamma_{n-b}}{\gamma_p}.
+Applying Lemma~\ref{lem:subset} to the $a$ omitted rows and the $b$ omitted
+columns and minimizing $\rho+\sigma$ under \eqref{eq:cut-identity} gives
+\begin{equation}\label{eq:C-proper}
+ \delta\ge C_{n,a,b}u^2,\qquad
+ C_{n,a,b}=\frac{7np^2}{16S_{n,a,b}},\qquad
+ S_{n,a,b}=a(n-a)+b(n-b).
 \end{equation}
-Since $\lambda=1-s/p$, Bernoulli's inequality and
-\eqref{eq:s-deficit} show
-\begin{align}
- P-(\gamma_n-\delta)
- &\ge\nu_{n,a,b}-\gamma_n+c_{n,a,b}s^2
-      -\frac{n\nu_{n,a,b}}p s\notag\\
- &\ge E_{n,a,b}:=
- \nu_{n,a,b}-\gamma_n-
- \frac{4nS_{n,a,b}}{7p^2}\nu_{n,a,b}^2.\label{eq:E-cut}
-\end{align}
 
-\begin{proposition}[All proper cuts for $8\le n\le13$]\label{prop:cuts}
-For $9\le n\le13$, $E_{n,a,b}>0$ for every proper cut.  For $n=8$ the
-same holds whenever $p\ge2$.
-\end{proposition}
+Two degenerate cuts need a word.  If $a=b=0$ then $\lambda=1$ and $A$ itself
+is doubly stochastic; the van der Waerden equality case then gives $P>\gamma_n$
+because $A$ has a zero, contradicting \eqref{eq:budget}.  If $b=0$ and
+$a\ge1$, the cut is \emph{marginal}: here $\lambda$ is the least average of a
+set of row sums, which is attained at a single smallest row, so
+$(a,b)=(n-1,0)$, $p=1$ and $\lambda=\min_ir_i$.  A marginal cut therefore
+contributes exactly one row to the table.
 
-\begin{proof}
-The exact checker enumerates the rational expression \eqref{eq:E-cut}.  In
-every dimension its minimum occurs at $(a,b)=(1,1)$.  This loop replaces
-$15+28+36+45+55+66$ separate cut inequalities in the earlier notes.
-\end{proof}
-
-Only the three $n=8$, $p=1$ pairs remain, up to transposition:
-$(a,b)=(1,6),(2,5),(3,4)$.  Equation~\eqref{eq:s-deficit} confines
-$s<3/20$, and on that interval
-\[
- (1-s)^8\ge1-8s+20s^2.
-\]
-The resulting quadratic minimum is positive precisely when
-\begin{equation}\label{eq:n8-single}
- \nu_{8,a,b}-\gamma_8-
- \frac{16\nu_{8,a,b}^2}{20\nu_{8,a,b}+c_{8,a,b}}>0.
-\end{equation}
-The checker proves the binomial inequality by Bernstein coefficients and
-checks the three fractions in \eqref{eq:n8-single}.  Thus the six exceptional
-degree-eight cut certificates in the old $n=8$ presentation are no longer
-needed.
-
-\section{One marginal argument for dimensions 10 through 13}
-
-Suppose a marginal cut realizes a minimum row sum $r_i=\lambda=1-a$; the
-column case follows by transposition.  At a global maximizer, support
-stationarity is
+For that one row, \eqref{eq:C-proper} uses only the deficient row, and support
+stationarity supplies the missing column.  At a global maximizer,
 \begin{equation}\label{eq:stationarity}
  \frac R{r_i}+\frac C{c_j}-\Per A(i\mid j)=\PhiD(A)
  \qquad(a_{ij}>0).
 \end{equation}
 Multiplying by $a_{ij}$ and summing over $j$ gives
 \[
- q_i:=\sum_j\frac{a_{ij}}{c_j}=1-(1+\theta)a,
- \qquad \theta=\frac{R-P}{C}\ge1-\gamma_n.
+ q_i:=\sum_j\frac{a_{ij}}{c_j}=1-(1+\theta)u,
+ \qquad \theta=\frac{R-P}{C}\ge1-\gamma_n,
 \]
-Consequently some column meeting row $i$ has sum at least
+so some column meeting the smallest row has sum at least $1+h$ with
 \begin{equation}\label{eq:h}
- 1+h(a),\qquad
- h(a)=\frac{(1-\gamma_n)a}{1-(2-\gamma_n)a}
- \ge(1-\gamma_n)a.
+ h=\frac{(1-\gamma_n)u}{1-(2-\gamma_n)u}\ge(1-\gamma_n)u .
+\end{equation}
+Lemma~\ref{lem:subset} applied to that column with $d=1$ therefore multiplies
+the marginal coefficient by $1+(1-\gamma_n)^2$:
+\begin{equation}\label{eq:C-marginal}
+ C_{n,n-1,0}=\frac{7n}{16(n-1)}\bigl(1+(1-\gamma_n)^2\bigr).
 \end{equation}
 
-Apply Lemma~\ref{lem:subset} with $d=1$ to the deficient row and the
-excessive column.  For $10\le n\le13$,
-\begin{equation}\label{eq:c0}
- \delta\ge c_0a^2,\qquad
- c_0=\frac{91}{192}\{1+(1-\gamma_{10})^2\}
- =\frac{444174726130499}{468750000000000}.
+\section{One inequality for nine dimensions}\label{sec:table}
+
+Collecting \eqref{eq:M}, \eqref{eq:C-proper}, \eqref{eq:C-marginal} and
+Lemma~\ref{lem:quadratic}, define for each dimension and each cut
+\begin{equation}\label{eq:margin}
+ \eta_n(a,b)=M_{n,a,b}-\gamma_n
+ -\frac{n^2M_{n,a,b}^2}{4\bigl(C_{n,a,b}+\beta_n(a,b)M_{n,a,b}\bigr)},
 \end{equation}
-The exact inequality $2500\gamma_{10}<c_0$ confines $a<1/50$.  Taylor's
-theorem gives, simultaneously in all four dimensions,
-\begin{equation}\label{eq:taylor-marginal}
- (1-a)^n\ge1-na+38a^2,
-\end{equation}
-because
+with $\beta_n(a,b)=\varphi(\bar u)$ and $\bar u$ the least multiple of
+$10^{-6}$ whose square is at least $\gamma_n/C_{n,a,b}$.
+
+\begin{theorem}[Master table]\label{thm:table}
+Over the $295$ Hall cuts of the dimensions $8\le n\le16$, taken up to
+transposition, $\eta_n(a,b)>0$ in all but two cases.  The two exceptions are
+the marginal cuts $(a,b)=(7,0)$ of dimension eight and $(a,b)=(8,0)$ of
+dimension nine.
+\end{theorem}
+
+\begin{proof}
+The exact checker evaluates \eqref{eq:margin} as a rational number on every
+row, together with the localization $\bar u^2\ge\gamma_n/C$ and a Bernstein
+certificate that $\varphi$ decreases on each interval $[0,\bar u]$.  It also
+records that the sign pattern is exactly the asserted one, so that neither a
+missing nor a spurious exception can pass unnoticed.
+\end{proof}
+
+Two structural facts make the table readable.  In every dimension the worst
+row is the marginal one, and the worst proper cut is $(a,b)=(1,1)$, as
+Remark~\ref{rem:tau} predicts.  Seven of the nine dimensions therefore close
+outright at their worst row.  The tightest closed rows are both in dimension
+sixteen: $\eta_{16}(15,0)>4.60\cdot10^{-9}$ for the marginal cut and
+$\eta_{16}(1,1)>4.69\cdot10^{-9}$ for the worst proper cut.
+
+Theorem~\ref{thm:table} replaces four separate arguments of the previous
+version of this note: the proper-cut proposition for $8\le n\le13$, the three
+dimension-eight endpoint rows with $p=1$, the marginal quadratic for
+$10\le n\le13$, and the joint-deficit scaling for $14\le n\le16$.  The
+dimensions $14,15,16$ need no special treatment once the sharp constant
+\eqref{eq:beta} is used.
+
+\section{The two residual rows}
+
+For the marginal cuts of dimensions eight and nine, the quadratic deficit
+coefficient \eqref{eq:C-marginal} is short of what \eqref{eq:margin} needs by
+verified factors of $2.19$ and $1.40$ respectively.  These two rows are closed
+with the same functional $\Psi$ and a sharper $\Delta$, in two stages.
+
+\begin{lemma}[Residual marginal rows]\label{lem:support}
+For a marginal cut in dimension $n=8$ or $9$, with $r_i=1-u$ as above, the
+functional $\Psi$ is positive on
 \[
- \frac{n(n-1)}2\left(\frac{49}{50}\right)^{n-2}\ge38.
+ [0,1/400]\quad(n=8),\qquad [0,1/500]\quad(n=9)
 \]
-By Lemma~\ref{lem:face}, $P>L_n^*(1-a)^n$.  Combining
-\eqref{eq:c0}--\eqref{eq:taylor-marginal} and minimizing one quadratic yields
-\begin{equation}\label{eq:eta-marginal}
- P-(\gamma_n-\delta)>
- \eta_n^{\rm marg}:=L_n^*-\gamma_n-
- \frac{n^2(L_n^*)^2}{4(c_0+38L_n^*)}.
-\end{equation}
-The exact checker verifies $\eta_n^{\rm marg}>0$ for $n=10,11,12,13$.
-This replaces the old degree-20 $n=10$ polynomial and the three separate
-$n=11,12,13$ marginal calculations.
-
-\section{The two residual small marginal lemmas}
-
-The same quadratic is not strong enough for $n=8,9$.  What remains is one
-support-stationarity lemma in each dimension.  We state it in a common form
-so the exceptional content is explicit.
-
-\begin{lemma}[Residual support lemma]\label{lem:support}
-For a marginal cut in dimension $n=8$ or $9$, put $r_i=1-a$ as above.  Then
-the scalar contradiction from row and column products is positive on
+with the exact arithmetic--geometric deficit, and on
 \[
- [0,1/400]\quad(n=8),\qquad [0,1/500]\quad(n=9).
+ [1/400,1/20]\quad(n=8),\qquad [1/500,3/100]\quad(n=9)
 \]
-On the remaining feasible intervals
-\[
- [1/400,1/20]\quad(n=8),\qquad [1/500,3/100]\quad(n=9),
-\]
-support stationarity in a largest column contradicts the shared deficit.
+with the support-cap deficit.  Outside those intervals the deficit budget
+\eqref{eq:budget} is already violated.
 \end{lemma}
 
 \begin{proof}[Exact certificate and analytic reduction]
-Let $h=h(a)$ be \eqref{eq:h}, and put
+Let $h=h(u)$ be \eqref{eq:h}, and put
 \[
- f_n(a)=(1-a)\left(1+\frac{a}{n-1}\right)^{n-1},\qquad
+ f_n(u)=(1-u)\left(1+\frac{u}{n-1}\right)^{n-1},\qquad
  g_n(h)=(1+h)\left(1-\frac{h}{n-1}\right)^{n-1}.
 \]
-The shared deficit gives
+The exact AM--GM deficit is $\Delta(u)=2-f_n(u)-g_n(h(u))$, so that
 \[
- H_n(a):=L_n^*(1-a)^n-\gamma_n+2-f_n(a)-g_n(h(a)).
+ \Psi(u)=L_n^*(1-u)^n-\gamma_n+2-f_n(u)-g_n(h(u)).
 \]
-Exact Sturm sequences prove $H_n>0$ on the near-zero intervals.  The
-inequalities $2-f_n(a)-g_n(h(a))>\gamma_n$ at $a=1/20$ for $n=8$ and at
-$a=3/100$ for $n=9$, together with monotonicity, give the asserted feasible
+Exact Sturm sequences prove $\Psi>0$ on the near-zero intervals.  The
+inequalities $2-f_n(u)-g_n(h(u))>\gamma_n$ at $u=1/20$ for $n=8$ and at
+$u=3/100$ for $n=9$, together with monotonicity, give the asserted feasible
 endpoints.
 
 On the remaining intervals set
 \[
- e_0=1-(2-\gamma_n)a,\qquad
- t=e_0-\frac{(1-\gamma_n)a}{n-1},\qquad
+ e_0=1-(2-\gamma_n)u,\qquad
+ t=e_0-\frac{(1-\gamma_n)u}{n-1},\qquad
  Q=(2-\gamma_n)e_0^{n-1}-t^{n-1},
 \]
-so $Q=e_0^{n-1}q(a)$ for the row-cap factor $q(a)>1$.  A column containing
-the minimum row and having $z$ zeroes caps every other row in its support by
-$1/q(a)$.  AM--GM gives
+so $Q=e_0^{n-1}q(u)$ for the row-cap factor $q(u)>1$.  A column containing
+the smallest row and having $z$ zeroes caps every other row in its support by
+$1/q(u)$.  AM--GM gives the stronger row bound
 \[
- R\le U_z(a):=(1-a)q(a)^{-(n-1-z)}
- \left(\frac{n-1+a-(n-1-z)/q(a)}z\right)^z.
+ R\le U_z(u):=(1-u)q(u)^{-(n-1-z)}
+ \left(\frac{n-1+u-(n-1-z)/q(u)}z\right)^z,
 \]
-The objective lower bound gives $R\ge R_{0,z}(a)$, where for $n=8$
-\[
- R_{0,z}=2-\gamma_8+M_z(1-a)^8-g_8(h),\qquad
- M_z=\max\left\{L_8^*,
- \frac{\gamma_{8-z}\gamma_7}{\gamma_{7-z}}\right\},
-\]
-and for $n=9$ the same formula uses $M_z=L_9^*$.  Clearing positive
-denominators from $R_{0,z}>U_z$ gives
+and the support-cap deficit is $\Delta(u)=2-U_z(u)-g_n(h(u))$.  Clearing
+positive denominators from $\Psi>0$ gives
 \begin{equation}\label{eq:support-gap}
- G_z=z^zQ^{n-1}S_z-(1-a)e_0^{n+(n-1)(n-z-1)}W_z^z>0,
+ G_z=z^zQ^{n-1}S_z-(1-u)e_0^{n+(n-1)(n-z-1)}W_z^z>0,
 \end{equation}
 with
 \begin{align*}
- S_z&=(2-\gamma_n+M_z(1-a)^n)e_0^n
- -(e_0+(1-\gamma_n)a)t^{n-1},\\
- W_z&=(n-1+a)Q-(n-1-z)e_0^{n-1}.
+ S_z&=(2-\gamma_n+M_z(1-u)^n)e_0^n
+ -(e_0+(1-\gamma_n)u)t^{n-1},\\
+ W_z&=(n-1+u)Q-(n-1-z)e_0^{n-1},
 \end{align*}
-For $n=8$ the checker proves \eqref{eq:support-gap} for $1\le z\le6$ by
-positive rational Bernstein coefficients on the whole interval
-$[1/400,1/20]$.  For $n=9$, removing a capped row enlarges the feasible
-product maximum, so $U_z\le U_{z+1}$; it is enough to check the sparsest
-case $z=7$.  Every Bernstein coefficient of $G_7$ is positive on the larger
-interval $[1/500,3/100]$.  Exact Sturm sequences certify the two near-zero
-intervals.  No floating-point number is used in these decisions.
+where $M_z=\max\{L_8^*,\gamma_{8-z}\gamma_7/\gamma_{7-z}\}$ for $n=8$ and
+$M_z=L_9^*$ for $n=9$.  For $n=8$ the checker proves
+\eqref{eq:support-gap} for $1\le z\le6$ by positive rational Bernstein
+coefficients on the whole interval $[1/400,1/20]$.  For $n=9$, removing a
+capped row enlarges the feasible product maximum, so $U_z\le U_{z+1}$ and it
+is enough to check the sparsest case $z=7$; every Bernstein coefficient of
+$G_7$ is positive on $[1/500,3/100]$.  No floating-point number is used in
+these decisions.
 \end{proof}
 
-Combining Proposition~\ref{prop:cuts}, Lemma~\ref{lem:support}, and
-\eqref{eq:eta-marginal} excludes every Li cut for $8\le n\le13$.
-
-\section{One inequality for dimensions 14 through 16}
-
-For these dimensions even the cut split is unnecessary.  From
-\eqref{eq:budget} and binary Pinsker, every $k$-row subset has deviation at
-most $\sqrt{n\rho/[2(1-\delta)]}$, and every column subset has the analogous
-bound with $\sigma$.  Hence a Li cut with positive integer right side $p$
-has mass at least
-\[
- p-\sqrt{\frac{n(\rho+\sigma)}{1-\delta}}
- \ge p-t\ge p(1-t),
- \qquad t=\sqrt{\frac{n\delta}{1-\delta}}.
-\]
-Thus $A/(1-t)$ is doubly superstochastic and gives a doubly stochastic $B$
-with $(1-t)B\le A$.  The exact inequality
-$n\gamma_n/(1-\gamma_n)<1$ ensures $t<1$.
-The matrix $B$ inherits two independent zeroes.  Lemma~\ref{lem:face} and
-Bernoulli therefore give
-\begin{align*}
- P-(\gamma_n-\delta)
- &>L_n^*(1-t)^n-\gamma_n+\delta\\
- &\ge L_n^*-\gamma_n+\delta
- -nL_n^*\sqrt{\frac{n\delta}{1-\gamma_n}}\\
- &\ge \eta_n^{\rm joint}:=L_n^*-\gamma_n-
- \frac{n^3(L_n^*)^2}{4(1-\gamma_n)}.
-\end{align*}
-The verifier checks $\eta_n^{\rm joint}>0$ for $n=14,15,16$.  This is the
-entire dimension-dependent part of the argument in this range.
+Theorem~\ref{thm:table} and Lemma~\ref{lem:support} together exclude every Li
+cut for $8\le n\le16$.
 
 \section{Dimensions six and seven: the honest residual}
 
-The attributed reconstruction of Lu's argument remains the trust boundary
-for $n=6,7$ \cite{Lu2026}.  It uses Hall saturation, complement-minor entropy,
+The attributed reconstruction of Lu's argument remains the trust boundary for
+$n=6,7$ \cite{Lu2026}.  It uses Hall saturation, complement-minor entropy,
 block stationarity, and a two-level extremal reduction.  Its two independent
 implementations certify the finite families shown in Table~\ref{tab:lu}.
 
@@ -501,67 +543,85 @@ $7$ & single-bridge bivariate trees & $3$ \\
 \label{tab:lu}
 \end{table}
 
-One quarter of the largest family has a much shorter proof.  In the $n=6$
-Hall type $(a,b,p)=(1,1,4)$, put
+One quarter of the largest family is a single row of the master table, read
+with the exact deficit of Section~6 rather than its quadratic bound.  In the
+$n=6$ Hall type $(a,b,p)=(1,1,4)$ put
 \[
- q=4(1-\lambda)=e+f-x\le e+f,
- \qquad 0\le q\le\frac{11}{25}.
+ \zeta=4u=e+f-x\le e+f,
+ \qquad 0\le\zeta\le\frac{11}{25}.
 \]
 For a one-element subset deviation define
 \[
- d(e)=1-(1+e)(1-e/5)^5.
+ d(e)=1-(1+e)(1-e/5)^5 .
 \]
 The identity
 \[
  d''(e)=\frac6{625}(e-5)^3(e-1)>0\qquad(e<1)
 \]
-and $d'(0)=0$ give
+and $d'(0)=0$ give $\Delta=d(e)+d(f)\ge2d(\zeta/2)$, so
+Lemma~\ref{lem:master} with $M=L_6^*$ asks for positivity of
 \[
- \delta\ge d(e)+d(f)\ge2d((e+f)/2)\ge2d(q/2).
+ \Psi=L_6^*\left(1-\frac\zeta4\right)^6-\gamma_6+2d(\zeta/2).
 \]
-Lemma~\ref{lem:face} gives
-\[
- P\ge L_6^*(1-q/4)^6.
-\]
-After multiplication by $1012500000$, the desired strict difference is
+After multiplication by $1012500000$ this is
 \begin{align*}
- &14067q^6-580608q^5+10058580q^4-86045760q^3\\
- &\hspace{24mm}+318887280q^2-24219648q+521432.
+ &14067\zeta^6-580608\zeta^5+10058580\zeta^4-86045760\zeta^3\\
+ &\hspace{24mm}+318887280\zeta^2-24219648\zeta+521432,
 \end{align*}
-An exact Sturm sequence shows that this polynomial has no root on
-$[0,11/25]$ and it is positive at both endpoints.  Hence all $25$ support
-pairs belonging to $(1,1,4)$ disappear from the four-variable layer.  The
-residual dependency is $73$ two-sided polynomials, the ten one-sided
+and an exact Sturm sequence shows that it has no root on $[0,11/25]$ and is
+positive at both endpoints.  Hence all $25$ support pairs belonging to
+$(1,1,4)$ disappear from the four-variable layer.  The exact deficit is needed
+here: even granting the $n\ge8$ constant of Lemma~\ref{lem:subset}, the
+quadratic surrogate returns $\eta_6(1,1)<0$, and the verifier records that.
+The residual dependency is $73$ two-sided polynomials, the ten one-sided
 polynomials, and the $n=7$ families.  This note does not disguise those
 certificates as a new analytic theorem.
 
 \section{Completion and verification boundary}
 
-For $8\le n\le16$, the preceding sections exclude every boundary maximizer;
-Hwang's positive-support theorem leaves only $J_n/n$.  Dimensions $6,7$ then
-follow from the attributed residual lemma, and the local $n=4,5$ packages
-supply the two smaller finite cases.  Sinkhorn~\cite{Sinkhorn1984} and
-Hwang~\cite{Hwang1987} supply $n=2,3$, and
-Pang supplies $n\ge17$.  This proves the assembled Theorem~\ref{thm:all}.
+For $8\le n\le16$, Theorem~\ref{thm:table} and Lemma~\ref{lem:support}
+exclude every boundary maximizer; Hwang's positive-support theorem leaves only
+$J_n/n$.  Dimensions $6,7$ then follow from the attributed residual lemma, and
+the local $n=4,5$ packages supply the two smaller finite cases.
+Sinkhorn~\cite{Sinkhorn1984} and Hwang~\cite{Hwang1987} supply $n=2,3$, and
+Pang~\cite{Pang2026} supplies $n\ge17$.  This proves the assembled
+Theorem~\ref{thm:all}.
 
 The companion exact checker uses only rational arithmetic from Python's
 standard library.  It checks:
 \begin{enumerate}
 \item the derivative factorization and strict two-zero bound for every
 $6\le n\le16$;
+\item the staircase permutation identity, the ratio identity of
+Remark~\ref{rem:tau}, and the resulting $(1,1)$ minimum;
 \item all constants in Lemma~\ref{lem:subset};
-\item formula \eqref{eq:E-cut} for every proper cut and the three
-$n=8$ refinements;
-\item the four marginal inequalities \eqref{eq:eta-marginal};
-\item the $n=8,9$ support polynomials on their enlarged intervals;
-\item the three joint-deficit margins; and
-\item the new $n=6$ scalar polynomial and convexity identity.
+\item the localization and the decrease of $\varphi$ on every interval
+$[0,\bar u]$ in use;
+\item the margin \eqref{eq:margin} on all $295$ rows, including the exact
+sign pattern asserted in Theorem~\ref{thm:table};
+\item the near-zero Sturm certificates and the support Bernstein
+coefficients of Lemma~\ref{lem:support}; and
+\item the $n=6$ scalar polynomial and convexity identity.
 \end{enumerate}
 The integration test compares ordinary and optimized Python output and
 requires an intentionally inflated face bound to be rejected.  These checks
 certify the finite algebra only.  They do not formalize the cited structural
 theorems, the stationarity reductions, Lu's residual analytic layer, the
 $n=4,5$ analytic reductions, or Pang's proof.
+
+\begin{remark}[What would remove the last two rows]
+Both open rows would close if the deficit coefficient \eqref{eq:C-marginal}
+could be improved by a factor $2.19$ at $n=8$ and $1.41$ at $n=9$.  Sharpening
+Lemma~\ref{lem:subset} to its exact AM--GM form is worth only about $14\%$,
+which is why Lemma~\ref{lem:support} is still needed.  A larger gain would
+have to come from the scaling step itself: \eqref{eq:domination} charges the
+factor $\lambda^n$ to all $n$ rows although only one is deficient.  The
+Gale--Hoffman feasibility condition permits a row-weighted domination
+$\operatorname{diag}(\lambda_i)B\le A$ whenever
+$\sum_{i\in I,j\in J}a_{ij}/\lambda_i\ge|I|+|J|-n$, which would replace
+$\lambda^n$ by $\prod_i\lambda_i\le R$.  We do not pursue this here; it is
+recorded as the natural place to look, not as an available bound.
+\end{remark}
 
 \small
 \begin{thebibliography}{99}
