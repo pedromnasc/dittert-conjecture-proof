@@ -15,31 +15,29 @@
 \newcommand{\QQ}{\mathbb Q}
 \newcommand{\e}{\mathrm e}
 
-\title{One scaling inequality for the finite range\\of Dittert's conjecture}
+\title{A reusable scaling exclusion\\for Dittert's conjecture}
 \author{Pedro Paulo Marques do Nascimento}
-\date{25 July 2026}
+\date{26 July 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-This note reduces the finite part of the assembled proof of Dittert's
-conjecture to a single scalar inequality.  Every boundary maximizer dominates
-a scaled doubly stochastic matrix, and the resulting contradiction is measured
-by one functional $\Psi(u)=M(1-u)^n-\gamma_n+\Delta(u)$, in which only the
-permanent floor $M$ and the deficit bound $\Delta$ change from case to case.
-With the quadratic deficit bound, one closed-form margin $\eta_n(a,b)$ is
-positive on $293$ of the $295$ Hall cuts of the dimensions $8\le n\le16$; the
-two open rows are the marginal cuts of dimensions eight and nine, and they
-close with the same functional and a sharper $\Delta$.  This removes the
-earlier separate proper-cut proposition, the three exceptional dimension-eight
-endpoint rows, the marginal quadratic for $10\le n\le13$, and the
-joint-deficit argument for $14\le n\le16$.  The attributed $n=6,7$
-reconstruction remains a separate trust boundary, although the same functional
-removes $25$ of its $98$ four-variable $n=6$ certificates.  All finite
-comparisons are checked exactly by one standard-library program.  The note is
-a unified exposition and reduction of the existing working-proof chain, not a
-claim of formal verification or peer review.
+This note isolates a reusable scalar exclusion behind the assembled proof of
+Dittert's conjecture.  If a degree-$d$ monotone homogeneous quantity, with
+$d\ge1$, dominates $M(1-u)^d$, while the loss from the candidate optimum is at
+least $Cu^2$, Bernoulli's inequality reduces exclusion to
+$M-\Gamma-d^2M^2/(4C)>0$.  For Dittert's functional this elementary margin
+excludes every Hall cut in every dimension $n\ge11$.  Only the three dimensions
+$8,9,10$ require the sharper Taylor remainder: its finite table has $51$ rows,
+$49$ of which close directly; the marginal rows of dimensions eight and nine
+close with the same functional and a support-cap deficit.  Thus the previous
+$295$-row computation and the separate $n\ge17$ endpoint are unnecessary.
+The attributed $n=6,7$ reconstruction remains a trust boundary, although the
+same functional removes $25$ of its $98$ four-variable $n=6$ certificates.
+All finite comparisons and analytic endpoint constants are checked exactly by
+one standard-library program.  This is a unified working-proof reduction, not
+a claim of formal verification or peer review.
 \end{abstract}
 
 \section{Statement and scope}
@@ -67,9 +65,8 @@ Table~\ref{tab:scope} prove Dittert's conjecture for every integer $n\ge2$.
 
 The word \emph{assembled} is important.  The analytic results cited below and
 the residual certificate families are inputs, not consequences of the new
-verifier.  The contribution of this note is to show that the finite range is
-governed by one inequality, and to make the remaining exceptions visible
-rather than distributed across nine dimension-specific arguments.
+verifier.  The contribution of this note is to show that one portable
+inequality governs the whole stable range and leaves only a small finite core.
 
 \begin{table}[ht]
 \centering
@@ -79,14 +76,15 @@ Range & Main argument here & External or residual input \\
 \midrule
 $2,3$ & assembled endpoint & Sinkhorn and Hwang \\
 $4,5$ & base case & local exact SOS/certificate packages \\
-$6$ & one exact-deficit row of the master table & Lu reconstruction:
+$6$ & one exact-deficit scaling row & Lu reconstruction:
 remaining $73$ two-sided four-variable and $10$ one-sided certificates \\
 $7$ & common notation only & Lu reconstruction and its exact certificates \\
-$8,9$ & the master table closes every Hall cut but the marginal one &
+$8,9$ & the $51$-row finite table closes every Hall cut but the marginal one &
 one support-cap lemma covering both dimensions \\
-$10$--$16$ & the master table closes every Hall cut & published structural
-and face-minimization theorems \\
-$n\ge17$ & assembled endpoint & Pang's preprint \\
+$10$ & the finite table closes every Hall cut & published structural and
+face-minimization theorems \\
+$n\ge11$ & the Bernoulli exclusion closes every Hall cut & Knopp--Sinkhorn
+and Hwang permanent floors \\
 \bottomrule
 \end{tabular}
 \caption{The trust boundary of the unified proof.}
@@ -95,7 +93,7 @@ $n\ge17$ & assembled endpoint & Pang's preprint \\
 
 \section{The common boundary setup}
 
-For $6\le n\le16$ we use the following published inputs.
+For $n\ge6$ we use the following published inputs.
 
 \begin{enumerate}
 \item Hwang proved that the only positive global maximizer is $J_n/n$
@@ -112,6 +110,8 @@ stochastic matrix precisely when
 whenever the right side is positive \cite{Li1990}.
 \item Hwang's staircase-face theorem identifies the minimum permanent on the
 two-step staircase faces used below \cite{Hwang1985}.
+\item Knopp and Sinkhorn identify the minimum permanent among doubly
+stochastic matrices having at least one zero entry \cite{KnoppSinkhorn1982}.
 \item Minc's averaging theorem permits a permanent minimizer on the
 two-independent-zero face to be chosen with repeated-support rows and columns
 equal \cite{Minc1984,PulaSongWanless2011}.
@@ -173,9 +173,32 @@ hand \eqref{eq:domination} gives
 $P-\gamma_n+\delta\ge M(1-u)^n-\gamma_n+\Delta(u)=\Psi(u)>0$.
 \end{proof}
 
-The whole finite range is an application of Lemma~\ref{lem:master} with three
-successively sharper choices of $\Delta$.  The first is quadratic and admits a
-closed-form minimum.
+The following consequence is the reusable core.  It uses no localization,
+Taylor polynomial, or dimension-specific permanent computation.
+
+\begin{lemma}[Bernoulli exclusion]\label{lem:bernoulli}
+Let $F$ be coordinatewise monotone and homogeneous of degree $d\ge1$.  Suppose
+$A\ge(1-u)B$, $F(B)\ge M$, $F(A)=\Gamma-\delta$, and $\delta\ge Cu^2$, where
+$0\le u\le1$ and $C>0$.  If
+\begin{equation}\label{eq:bernoulli-margin}
+ M-\Gamma-\frac{d^2M^2}{4C}>0,
+\end{equation}
+then these conditions are incompatible.  In the present application
+$F=\Per$, $d=n$, and $\Gamma=\gamma_n$.
+\end{lemma}
+
+\begin{proof}
+Monotonicity and homogeneity give $F(A)\ge M(1-u)^d$, while Bernoulli's
+inequality gives $(1-u)^d\ge1-du$.  Consequently
+\[
+ 0=F(A)-\Gamma+\delta\ge M-\Gamma-dMu+Cu^2
+ \ge M-\Gamma-\frac{d^2M^2}{4C}>0,
+\]
+where the second inequality is completion of the square.  The argument works
+on every $u\in[0,1]$ and hence needs no separate feasibility interval.
+\end{proof}
+
+The small dimensions use the same lemma with a sharper second-order remainder.
 
 \begin{lemma}[Quadratic form]\label{lem:quadratic}
 Let $\Delta(u)=Cu^2$ with $C>0$, and let $\bar u$ be rational with
@@ -243,15 +266,22 @@ because $q\le s^2/4$ and the resulting convex quadratic is negative at both
 endpoints.  Thus $q$ is maximal and the parameters are equal, proving
 \eqref{eq:Pnx}.
 
-Define the single symbolic lower bound
-\begin{equation}\label{eq:Lstar}
+Knopp--Sinkhorn's one-zero theorem gives, in every dimension,
+\begin{equation}\label{eq:kappa}
  \kappa_n=(n-2)!\left(\frac{n-2}{(n-1)^2}\right)^{n-2},
- \qquad
- L_n^*=\kappa_n\left(1+\frac1{2n^2}\right).
+ \qquad \Per B\ge\kappa_n
+ \quad\text{if $B$ has a zero}.
 \end{equation}
+Indeed the minimizing matrix has one zero, entries $1/(n-1)$ in the rest of
+its row and column, and entries $(n-2)/(n-1)^2$ elsewhere; expanding its
+permanent gives the displayed $\kappa_n$.  In the finite core we use the
+slightly stronger symbolic two-zero bound
+\[
+ L_n^*=\kappa_n\left(1+\frac1{2n^2}\right).
+\]
 
 \begin{lemma}[Uniform two-zero gap]\label{lem:face}
-For every $6\le n\le16$ and every $B\in\Omega_n^{(2)}$,
+For every $6\le n\le10$ and every $B\in\Omega_n^{(2)}$,
 \[
  \Per B>L_n^*>\gamma_n.
 \]
@@ -261,7 +291,7 @@ For every $6\le n\le16$ and every $B\in\Omega_n^{(2)}$,
 The exact checker constructs $P_n-L_n^*$ over $\QQ$, checks positive values
 at both endpoints in \eqref{eq:Pnx}, and uses a rational Sturm sequence to
 show that there is no zero in between.  This is one parameterized loop, not
-eleven unrelated certificates.
+five unrelated certificates.
 
 There is also a compact audit of the shape.  With $z=1-mx$,
 \[
@@ -287,9 +317,8 @@ The program checks this factorization and every strict rational comparison.
 \end{proof}
 
 Because $\lambda>0$, the matrix $B$ of \eqref{eq:domination} vanishes wherever
-$A$ does, so $B$ inherits two zeroes in distinct rows and columns and
-Lemma~\ref{lem:face} applies to it.  This is available on \emph{every} cut,
-and it is the reason no separate treatment of marginal cuts is needed.
+$A$ does.  Thus $\Per B\ge\kappa_n$ in every dimension, and in the finite core
+$B$ inherits the two independent zeroes needed for Lemma~\ref{lem:face}.
 
 A tight cut gives a second, usually larger floor.  Equality in
 \eqref{eq:domination} forces $B[I^c,J^c]=0$, so Hwang's staircase theorem
@@ -297,28 +326,30 @@ gives $\Per B\ge\nu_{n,a,b}$ with
 \begin{equation}\label{eq:nu}
  \nu_{n,a,b}=\frac{\gamma_{n-a}\gamma_{n-b}}{\gamma_p}.
 \end{equation}
-We may use whichever floor is larger:
+For $6\le n\le10$ we may use whichever floor is larger:
 \begin{equation}\label{eq:M}
  M_{n,a,b}=\max\{\nu_{n,a,b},\,L_n^*\}.
 \end{equation}
 
 \begin{remark}[Where the staircase floor is weakest]\label{rem:tau}
 Write $\tau_k=\gamma_{k-1}/\gamma_k=(1+\frac1{k-1})^{k-1}$, which increases in
-$k$.  Then
+$k$: for real $t>0$, the derivative of $t\log(1+1/t)$ is
+$\log(1+1/t)-1/(t+1)>0$, by $\log(1+s)>s/(1+s)$.  Then
 \[
  \frac{\nu_{n,a+1,b}}{\nu_{n,a,b}}=\frac{\tau_{n-a}}{\tau_{p}}>1
  \qquad(p<n-a),
 \]
 so among proper cuts $\nu$ is smallest at $a=b=1$.  There
-$\nu_{n,1,1}<L_n^*$ in every dimension $6\le n\le16$, so the worst proper cut
-is carried by the face bound, not by the staircase bound.  Both facts are
-verified exactly.
+$\nu_{n,1,1}<L_n^*$ in every dimension $6\le n\le10$, so the worst proper cut
+of the finite table is carried by the face bound.  For $n\ge11$ we instead use
+$\nu$ itself and exploit its closed form.  The finite comparisons and ratio
+identities are verified exactly.
 \end{remark}
 
 \subsection{The deficit coefficient \texorpdfstring{$C$}{C}}
 
 \begin{lemma}[Uniform subset deficit]\label{lem:subset}
-Let $8\le n\le16$.  Let $x_1,\ldots,x_n>0$ have sum $n$, product $X\ge
+Let $n\ge8$.  Let $x_1,\ldots,x_n>0$ have sum $n$, product $X\ge
 1-\gamma_n$, and let a $d$-element subset have sum $d+e$, where
 $1\le d\le n-1$.  Then
 \begin{equation}\label{eq:subset-bound}
@@ -340,6 +371,11 @@ Binary Pinsker and $X\ge1-\gamma_n$ imply
 \[
  e^2\le\frac{n\gamma_n}{2(1-\gamma_n)}
  \le\frac{8\gamma_8}{2(1-\gamma_8)}<\frac1{100}.
+\]
+Here $n\gamma_n$ decreases because
+\[
+ \frac{(n+1)\gamma_{n+1}}{n\gamma_n}
+ =\left(\frac n{n+1}\right)^{n-1}<1.
 \]
 For $|e|\le1/10$,
 \[
@@ -407,45 +443,156 @@ the marginal coefficient by $1+(1-\gamma_n)^2$:
  C_{n,n-1,0}=\frac{7n}{16(n-1)}\bigl(1+(1-\gamma_n)^2\bigr).
 \end{equation}
 
-\section{One inequality for nine dimensions}\label{sec:table}
+\section{The infinite range and the finite core}\label{sec:table}
 
-Collecting \eqref{eq:M}, \eqref{eq:C-proper}, \eqref{eq:C-marginal} and
-Lemma~\ref{lem:quadratic}, define for each dimension and each cut
+The same ratio controls both permanent floors.  Put
+\[
+ r_n=\frac{\kappa_n}{\gamma_n}=\frac{\tau_n}{\tau_{n-1}},
+ \qquad x=\frac1{n-1},\qquad L_n=\log r_n.
+\]
+
+\begin{lemma}[Ratio bounds]\label{lem:ratio}
+For $n\ge3$,
+\begin{equation}\label{eq:ratio-bounds}
+ \frac{x^2}{2}-\frac{x^3}{6}\le L_n
+ \le-\frac12\log(1-x^2).
+\end{equation}
+In particular, if $n\ge12$, then $L_n\ge2x^2/5$ and
+$r_n^2\le121/120$.
+\end{lemma}
+
+\begin{proof}
+Direct substitution gives
+\[
+ L_n=\frac1x\log(1-x^2)-\log(1-x)
+ =\sum_{j\ge1}\frac{x^{2j}}{2j}
+  -\sum_{j\ge2}\frac{j-1}{j(2j-1)}x^{2j-1}.
+\]
+Pair the term of degree $2j-2$ with the following negative term of degree
+$2j-1$.  Every pair is positive for $0<x<1$, giving the lower bound from the
+first pair.  Discarding all negative terms gives the upper bound.  For
+$x\le1/11$, the two stated consequences follow by exponentiating and by
+$1/2-x/6>2/5$.
+\end{proof}
+
+\begin{theorem}[Stable Bernoulli range]\label{thm:stable}
+Every proper or marginal Hall cut in every dimension $n\ge11$ satisfies the
+Bernoulli margin \eqref{eq:bernoulli-margin}, using $M=\nu_{n,a,b}$ on proper
+cuts and $M=\kappa_n$ on the marginal cut.  Hence no boundary maximizer exists
+in this range.
+\end{theorem}
+
+\begin{proof}
+For the marginal cut, write $M=\gamma_nr_n$.  Equation
+\eqref{eq:C-marginal} and $1+y^2\ge2y$ give
+\[
+ C_{n,n-1,0}\ge\frac{7n}{8(n-1)}(1-\gamma_n).
+\]
+For $n\ge12$, Lemma~\ref{lem:ratio} shows that the Bernoulli margin is positive
+once
+\begin{equation}\label{eq:marginal-endpoint}
+ 5n(n-1)^3\gamma_nr_n^2<7(1-\gamma_n).
+\end{equation}
+Indeed
+\[
+ \frac{\kappa_n-\gamma_n}{\gamma_n}=r_n-1
+ \ge\frac{2}{5(n-1)^2},
+ \qquad
+ \frac{n^2\kappa_n^2}{4C_{n,n-1,0}\gamma_n}
+ \le\frac{2n(n-1)\gamma_nr_n^2}{7(1-\gamma_n)},
+\]
+and \eqref{eq:marginal-endpoint} makes the second quantity smaller than the
+first.
+The quantity $G_n=n(n-1)^3\gamma_n$ decreases for $n\ge12$, since
+\[
+ \frac{G_{n+1}}{G_n}
+ =\left(\frac n{n+1}\right)^{n-1}\left(\frac n{n-1}\right)^3<1.
+\]
+Indeed Bernoulli's inequality bounds the reciprocal of the first factor below
+by $(2n-1)/n\ge23/12>(12/11)^3$, while the second factor is at most
+$(12/11)^3$.  Also $1-\gamma_n$ increases.  Thus \eqref{eq:marginal-endpoint}
+reduces to the exact $n=12$ comparison
+\[
+ \frac{310023175}{71663616}
+ <\frac{250809181}{35831808}.
+\]
+At $n=11$ the checker evaluates the original rational Bernoulli margin and
+finds it larger than $59\cdot10^{-9}$.
+
+Now consider a proper cut.  In the six bridge dimensions $11\le n\le16$, the
+checker verifies as exact fractions that the Bernoulli margin increases when
+either $a$ or $b$ is increased (within the cut domain).  Thus it is enough to
+check the six $(1,1)$ endpoint margins, all positive.  For $n\ge17$, put
+\[
+ H_n=\max_{a,b\ge1}\frac{\nu_{n,a,b}S_{n,a,b}}{p^2}.
+\]
+Increasing $a$ with $b$ fixed increases both $\nu$ and
+\[
+ \frac S{p^2}=\frac{n-p}{p}+\frac{2ab}{p^2},
+\]
+so the maximum has $p=1$.  There $a+b=n-1$; log-concavity of $\gamma_k$
+(equivalently, increase of $\tau_k$) and the elementary maximum of $ab$ give
+\begin{equation}\label{eq:Hn}
+ H_{2k}=(2k^2-1)\gamma_k\gamma_{k+1},\qquad
+ H_{2k+1}=2k(k+1)\gamma_{k+1}^2.
+\end{equation}
+At $n=17$ an exact comparison gives
+\[
+ H_{17}=\frac{321126400}{2541865828329}<\frac7{8\cdot17^3}.
+\]
+Both successive parity ratios in \eqref{eq:Hn} are less than $3/5$: use
+$\gamma_{k+1}/\gamma_k=1/\tau_{k+1}\le1/2$, together with
+\[
+ \frac{2k(k+1)}{2k^2-1}<\frac65\ (k\ge6),\qquad
+ \frac{2(k+1)^2-1}{2k(k+1)}<\frac65\ (k\ge5).
+\]
+Since $(3/5)(18/17)^3<1$, the sequence $n^3H_n$ decreases for $n\ge17$.
+Consequently $H_n<7/(8n^3)$ throughout this range.
+
+Finally, at the weakest proper staircase floor,
+\[
+ 1-\frac{\gamma_n}{\nu_{n,1,1}}=1-r_n^{-1}.
+\]
+The lower bound in \eqref{eq:ratio-bounds}, together with
+$1-\e^{-L}\ge L/(1+L)$, yields
+\[
+ 1-r_n^{-1}\ge\frac1{2n^2};
+\]
+after clearing denominators, the only remaining inequality is
+$10n^2-21n+10>0$, already true at $n=2$ and increasing thereafter.
+Remark~\ref{rem:tau} extends this relative gap to every
+proper cut.  Therefore
+\[
+ \frac{\nu_{n,a,b}-\gamma_n}{\nu_{n,a,b}}\ge\frac1{2n^2}
+ >\frac{4nS_{n,a,b}\nu_{n,a,b}}{7p^2},
+\]
+which is precisely the proper-cut Bernoulli margin.
+\end{proof}
+
+Only $n=8,9,10$ need the sharp quadratic refinement.  Collecting
+\eqref{eq:M}, \eqref{eq:C-proper}, \eqref{eq:C-marginal} and
+Lemma~\ref{lem:quadratic}, define
 \begin{equation}\label{eq:margin}
  \eta_n(a,b)=M_{n,a,b}-\gamma_n
  -\frac{n^2M_{n,a,b}^2}{4\bigl(C_{n,a,b}+\beta_n(a,b)M_{n,a,b}\bigr)},
 \end{equation}
-with $\beta_n(a,b)=\varphi(\bar u)$ and $\bar u$ the least multiple of
+where $\beta_n(a,b)=\varphi(\bar u)$ and $\bar u$ is the least multiple of
 $10^{-6}$ whose square is at least $\gamma_n/C_{n,a,b}$.
 
-\begin{theorem}[Master table]\label{thm:table}
-Over the $295$ Hall cuts of the dimensions $8\le n\le16$, taken up to
-transposition, $\eta_n(a,b)>0$ in all but two cases.  The two exceptions are
-the marginal cuts $(a,b)=(7,0)$ of dimension eight and $(a,b)=(8,0)$ of
-dimension nine.
+\begin{theorem}[Finite core]\label{thm:table}
+Over the $51$ Hall cuts of dimensions $8\le n\le10$, taken up to
+transposition, $\eta_n(a,b)>0$ in $49$ cases.  The two exceptions are the
+marginal cuts $(7,0)$ in dimension eight and $(8,0)$ in dimension nine.
 \end{theorem}
 
 \begin{proof}
 The exact checker evaluates \eqref{eq:margin} as a rational number on every
-row, together with the localization $\bar u^2\ge\gamma_n/C$ and a Bernstein
-certificate that $\varphi$ decreases on each interval $[0,\bar u]$.  It also
-records that the sign pattern is exactly the asserted one, so that neither a
-missing nor a spurious exception can pass unnoticed.
+row, checks $\bar u^2\ge\gamma_n/C$, and certifies the decrease of $\varphi$
+by rational Bernstein coefficients.  It records the asserted sign pattern,
+so neither a missing nor a spurious exception can pass unnoticed.  The least
+closed margin is the dimension-ten marginal margin, greater than
+$59\cdot10^{-8}$.
 \end{proof}
-
-Two structural facts make the table readable.  In every dimension the worst
-row is the marginal one, and the worst proper cut is $(a,b)=(1,1)$, as
-Remark~\ref{rem:tau} predicts.  Seven of the nine dimensions therefore close
-outright at their worst row.  The tightest closed rows are both in dimension
-sixteen: $\eta_{16}(15,0)>4.60\cdot10^{-9}$ for the marginal cut and
-$\eta_{16}(1,1)>4.69\cdot10^{-9}$ for the worst proper cut.
-
-Theorem~\ref{thm:table} replaces four separate arguments of the previous
-version of this note: the proper-cut proposition for $8\le n\le13$, the three
-dimension-eight endpoint rows with $p=1$, the marginal quadratic for
-$10\le n\le13$, and the joint-deficit scaling for $14\le n\le16$.  The
-dimensions $14,15,16$ need no special treatment once the sharp constant
-\eqref{eq:beta} is used.
 
 \section{The two residual rows}
 
@@ -518,7 +665,7 @@ these decisions.
 \end{proof}
 
 Theorem~\ref{thm:table} and Lemma~\ref{lem:support} together exclude every Li
-cut for $8\le n\le16$.
+cut for $8\le n\le10$; Theorem~\ref{thm:stable} takes over at $n=11$.
 
 \section{Dimensions six and seven: the honest residual}
 
@@ -543,7 +690,7 @@ $7$ & single-bridge bivariate trees & $3$ \\
 \label{tab:lu}
 \end{table}
 
-One quarter of the largest family is a single row of the master table, read
+One quarter of the largest family is a single scaling row, read
 with the exact deficit of Section~6 rather than its quadratic bound.  In the
 $n=6$ Hall type $(a,b,p)=(1,1,4)$ put
 \[
@@ -579,35 +726,38 @@ certificates as a new analytic theorem.
 
 \section{Completion and verification boundary}
 
-For $8\le n\le16$, Theorem~\ref{thm:table} and Lemma~\ref{lem:support}
-exclude every boundary maximizer; Hwang's positive-support theorem leaves only
-$J_n/n$.  Dimensions $6,7$ then follow from the attributed residual lemma, and
-the local $n=4,5$ packages supply the two smaller finite cases.
-Sinkhorn~\cite{Sinkhorn1984} and Hwang~\cite{Hwang1987} supply $n=2,3$, and
-Pang~\cite{Pang2026} supplies $n\ge17$.  This proves the assembled
-Theorem~\ref{thm:all}.
+For $8\le n\le10$, Theorem~\ref{thm:table} and Lemma~\ref{lem:support}
+exclude every boundary maximizer, and Theorem~\ref{thm:stable} does so for all
+$n\ge11$; Hwang's positive-support theorem leaves only $J_n/n$.  Dimensions
+$6,7$ follow from the attributed residual lemma, and the local $n=4,5$
+packages supply the two smaller finite cases.  Sinkhorn~\cite{Sinkhorn1984}
+and Hwang~\cite{Hwang1987} supply $n=2,3$.  This proves the assembled
+Theorem~\ref{thm:all} without a separate large-dimension endpoint.
 
 The companion exact checker uses only rational arithmetic from Python's
 standard library.  It checks:
 \begin{enumerate}
 \item the derivative factorization and strict two-zero bound for every
-$6\le n\le16$;
+$6\le n\le10$;
 \item the staircase permutation identity, the ratio identity of
 Remark~\ref{rem:tau}, and the resulting $(1,1)$ minimum;
 \item all constants in Lemma~\ref{lem:subset};
 \item the localization and the decrease of $\varphi$ on every interval
 $[0,\bar u]$ in use;
-\item the margin \eqref{eq:margin} on all $295$ rows, including the exact
-sign pattern asserted in Theorem~\ref{thm:table};
+\item the endpoint constants in Lemma~\ref{lem:ratio} and
+Theorem~\ref{thm:stable}, the proper-cut bridge $11\le n\le16$, and the
+balanced-envelope endpoint at $n=17$;
+\item the margin \eqref{eq:margin} on all $51$ finite-core rows, including the
+exact sign pattern asserted in Theorem~\ref{thm:table};
 \item the near-zero Sturm certificates and the support Bernstein
 coefficients of Lemma~\ref{lem:support}; and
 \item the $n=6$ scalar polynomial and convexity identity.
 \end{enumerate}
 The integration test compares ordinary and optimized Python output and
 requires an intentionally inflated face bound to be rejected.  These checks
-certify the finite algebra only.  They do not formalize the cited structural
-theorems, the stationarity reductions, Lu's residual analytic layer, the
-$n=4,5$ analytic reductions, or Pang's proof.
+certify the exact algebraic reductions only.  They do not formalize the cited structural
+theorems, the stationarity reductions, Lu's residual analytic layer, or the
+$n=4,5$ analytic reductions.
 
 \begin{remark}[What would remove the last two rows]
 Both open rows would close if the deficit coefficient \eqref{eq:C-marginal}
@@ -659,6 +809,12 @@ S.-G. Hwang, \emph{On a Conjecture of E. Dittert},
 Linear Algebra Appl. 95 (1987), 161--169.
 \href{https://doi.org/10.1016/0024-3795(87)90032-2}{doi:10.1016/0024-3795(87)90032-2}.
 
+\bibitem{KnoppSinkhorn1982}
+P. Knopp and R. Sinkhorn,
+\emph{Minimum permanents of doubly stochastic matrices with at least one zero
+entry}, Linear Multilinear Algebra 11 (1982), 351--355.
+\href{https://doi.org/10.1080/03081088208817459}{doi:10.1080/03081088208817459}.
+
 \bibitem{Li1990}
 C.-K. Li, \emph{On certain convex matrix sets}, Discrete Math. 79 (1990),
 323--326.
@@ -672,10 +828,6 @@ Computer-Assisted Proof}, revision 2.0, source commit
 \bibitem{Minc1984}
 H. Minc, \emph{Minimum permanents of doubly stochastic matrices with
 prescribed zero entries}, Linear Multilinear Algebra 15 (1984), 225--243.
-
-\bibitem{Pang2026}
-Z. Pang, \emph{Proof of Dittert's conjecture for dimensions $n\ge17$},
-arXiv:2606.01531v1 (2026), \url{https://arxiv.org/abs/2606.01531v1}.
 
 \bibitem{PulaSongWanless2011}
 K. Pula, S.-Z. Song, and I. M. Wanless,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact checker for the single-inequality architecture of the unified note.
+"""Exact checker for the reusable scaling architecture of the unified note.
 
 Every finite obligation of the note reduces to one scaling functional
 
@@ -7,10 +7,11 @@ Every finite obligation of the note reduces to one scaling functional
 
 where ``M`` is a lower bound for the permanent of the dominated doubly
 stochastic matrix and ``Delta`` is a lower bound for the row/column deficit.
-The three admissible choices of ``Delta`` are checked here:
+The admissible choices of ``Delta`` are checked here:
 
-* the quadratic bound ``C u^2``, which closes every Hall cut in every
-  dimension ``8 <= n <= 16`` except two marginal rows;
+* the Bernoulli bound ``C u^2``, which closes every Hall cut for ``n >= 11``;
+* its sharp quadratic refinement, which closes 49 of the 51 Hall cuts in
+  dimensions ``8 <= n <= 10``;
 * the exact arithmetic-geometric bound, which closes the near-zero part of
   those two rows and the dimension-six Hall type ``(1,1,4)``; and
 * the support-cap bound, which closes the remainder of the two rows.
@@ -302,10 +303,10 @@ def two_zero_permanent_polynomial(n: int) -> Poly:
 
 
 def verify_face_family() -> Fraction:
-    """Certify the same strict face gap for every 6 <= n <= 16."""
+    """Certify the strict two-zero face gap for every 6 <= n <= 10."""
     smallest_gap: Fraction | None = None
     z_value = monomial(1)
-    for n in range(6, 17):
+    for n in range(6, 11):
         m = n - 2
         verify_two_zero_equalization(n)
 
@@ -406,10 +407,11 @@ def verify_staircase_structure() -> None:
                     nu >= staircase_permanent(n, 1, 1),
                     f"n={n}, a={a}, b={b}: staircase minimum is not (1,1)",
                 )
-        require(
-            staircase_permanent(n, 1, 1) < face_lower_bound(n),
-            f"n={n}: the (1,1) staircase floor does not need the face bound",
-        )
+        if n <= 10:
+            require(
+                staircase_permanent(n, 1, 1) < face_lower_bound(n),
+                f"n={n}: the finite-core (1,1) floor comparison",
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -418,10 +420,17 @@ def verify_staircase_structure() -> None:
 
 
 def verify_subset_deficit_constants() -> None:
-    """Check the rational constants behind the common subset-deficit lemma."""
+    """Check the constants behind the subset-deficit lemma for all n >= 8."""
     gamma_8 = gamma(8)
-    for n in range(8, 17):
+    for n in range(8, 18):
         require(n * gamma(n) <= 8 * gamma_8, f"n={n}: n*gamma_n monotonicity")
+    # If q_n=n*gamma_n, then q_{n+1}/q_n=(n/(n+1))^(n-1)<1.
+    for n in range(8, 18):
+        require(
+            Fraction((n + 1) * gamma(n + 1), n * gamma(n))
+            == Fraction(n, n + 1) ** (n - 1),
+            f"n={n}: n*gamma_n ratio identity",
+        )
     require(
         Fraction(8) * gamma_8 / (2 * (1 - gamma_8)) < Fraction(1, 100),
         "Pinsker localization",
@@ -506,9 +515,23 @@ def scaling_margin(n: int, a: int, b: int) -> Fraction:
     )
 
 
+def bernoulli_margin(
+    n: int, a: int, b: int, floor_value: Fraction | None = None
+) -> Fraction:
+    """Reusable margin from only (1-u)^n >= 1-nu and delta >= C*u^2."""
+    if floor_value is None:
+        floor_value = staircase_permanent(n, a, b) if b else kappa(n)
+    coefficient = deficit_coefficient(n, a, b)
+    return (
+        floor_value
+        - gamma(n)
+        - Fraction(n * n) * floor_value * floor_value / (4 * coefficient)
+    )
+
+
 def verify_quadratic_remainder_family() -> None:
     """Certify the decrease of phi on every localisation interval in use."""
-    for n in range(6, 17):
+    for n in range(6, 11):
         phi = quadratic_remainder_polynomial(n)
         require(
             poly_eval(phi, Fraction(0)) == Fraction(comb(n, 2)),
@@ -532,23 +555,17 @@ def verify_quadratic_remainder_family() -> None:
 
 
 def verify_cut_table() -> tuple[int, dict[int, tuple[Fraction, int, int]]]:
-    """One formula over every Hall cut of every dimension 8 <= n <= 16."""
+    """The sharp low-dimensional formula over all cuts for 8 <= n <= 10."""
     # Bracketing pins: each worst margin lies strictly inside its interval.
     expected_worst = {
         8: ((7, 0), Fraction(-48, 10**6), Fraction(-47, 10**6)),
         9: ((8, 0), Fraction(-51, 10**7), Fraction(-50, 10**7)),
         10: ((9, 0), Fraction(59, 10**8), Fraction(60, 10**8)),
-        11: ((10, 0), Fraction(64, 10**8), Fraction(65, 10**8)),
-        12: ((11, 0), Fraction(29, 10**8), Fraction(30, 10**8)),
-        13: ((12, 0), Fraction(11, 10**8), Fraction(12, 10**8)),
-        14: ((13, 0), Fraction(39, 10**9), Fraction(40, 10**9)),
-        15: ((14, 0), Fraction(13, 10**9), Fraction(14, 10**9)),
-        16: ((15, 0), Fraction(46, 10**10), Fraction(47, 10**10)),
     }
     residual = {(8, 7, 0), (9, 8, 0)}
     row_count = 0
     worst: dict[int, tuple[Fraction, int, int]] = {}
-    for n in range(8, 17):
+    for n in range(8, 11):
         for a, b in cut_rows(n):
             row_count += 1
             margin = scaling_margin(n, a, b)
@@ -569,6 +586,124 @@ def verify_cut_table() -> tuple[int, dict[int, tuple[Fraction, int, int]]]:
     return row_count, worst
 
 
+def high_proper_envelope(n: int) -> Fraction:
+    """Maximum of nu*S/p^2 over proper cuts, in balanced closed form."""
+    if n % 2 == 0:
+        k = n // 2
+        return (2 * k * k - 1) * gamma(k) * gamma(k + 1)
+    k = (n - 1) // 2
+    return 2 * k * (k + 1) * gamma(k + 1) ** 2
+
+
+def verify_high_dimension_bernoulli() -> dict[str, Fraction]:
+    """Certify the finite pins in the analytic proof covering every n >= 11."""
+    results: dict[str, Fraction] = {}
+
+    def tau(k: int) -> Fraction:
+        return Fraction(k, k - 1) ** (k - 1)
+
+    for n in range(3, 26):
+        require(
+            kappa(n) / gamma(n) == tau(n) / tau(n - 1),
+            f"n={n}: one-zero ratio identity",
+        )
+
+    # The marginal cut at n=11 is the sole endpoint calculation.
+    marginal_11 = bernoulli_margin(11, 10, 0, kappa(11))
+    require(marginal_11 > 0, "n=11: marginal Bernoulli margin")
+    require(
+        Fraction(59, 10**9) < marginal_11 < Fraction(60, 10**9),
+        "n=11: marginal endpoint left its bracket",
+    )
+    results["marginal_n11"] = marginal_11
+
+    # For n>=12, r=kappa_n/gamma_n obeys r^2<=121/120.  The remaining
+    # comparison decreases with n, so its n=12 endpoint is decisive.
+    require(Fraction(23, 12) > Fraction(12, 11) ** 3, "marginal monotonicity pin")
+    marginal_left = Fraction(5 * 121, 120) * 12 * 11**3 * gamma(12)
+    marginal_right = 7 * (1 - gamma(12))
+    require(
+        marginal_left == Fraction(310023175, 71663616),
+        "n=12: marginal left endpoint identity",
+    )
+    require(
+        marginal_right == Fraction(250809181, 35831808),
+        "n=12: marginal right endpoint identity",
+    )
+    require(marginal_left < marginal_right, "n=12: marginal endpoint inequality")
+    results["marginal_n12_gap"] = marginal_right - marginal_left
+    for n in range(12, 26):
+        require(
+            bernoulli_margin(n, n - 1, 0, kappa(n)) > 0,
+            f"n={n}: marginal analytic-range diagnostic",
+        )
+
+    # In the short bridge 11<=n<=16, exact forward differences show that the
+    # proper-cut margin increases with either cut coordinate.  Thus only the
+    # six (1,1) endpoint margins remain.  From n=17 onward an analytic balanced
+    # envelope applies.
+    proper_minimum: Fraction | None = None
+    for n in range(11, 17):
+        endpoint = bernoulli_margin(
+            n, 1, 1, staircase_permanent(n, 1, 1)
+        )
+        require(endpoint > 0, f"n={n}: high-range proper endpoint margin")
+        for a, b in cut_rows(n):
+            if b == 0:
+                continue
+            margin = bernoulli_margin(n, a, b, staircase_permanent(n, a, b))
+            if a + b + 1 <= n - 1:
+                next_a = bernoulli_margin(
+                    n, a + 1, b, staircase_permanent(n, a + 1, b)
+                )
+                require(
+                    next_a > margin,
+                    f"n={n}, ({a},{b}): proper a-monotonicity",
+                )
+            if b < a and a + b + 1 <= n - 1:
+                next_b = bernoulli_margin(
+                    n, a, b + 1, staircase_permanent(n, a, b + 1)
+                )
+                require(
+                    next_b > margin,
+                    f"n={n}, ({a},{b}): proper b-monotonicity",
+                )
+        if proper_minimum is None or endpoint < proper_minimum:
+            proper_minimum = endpoint
+    require(proper_minimum is not None, "empty high-range bridge")
+    results["proper_n11_n16"] = proper_minimum
+
+    # For n>=17, H_n=max nu*S/p^2 and H_n<7/(8n^3).  Both parity ratios
+    # are <3/5; multiplying by ((n+1)/n)^3 preserves strict decrease.
+    h_17 = high_proper_envelope(17)
+    envelope_gap = Fraction(7, 8 * 17**3) - h_17
+    require(envelope_gap > 0, "n=17: balanced proper-cut envelope")
+    require(10 * 2**2 - 21 * 2 + 10 > 0, "proper logarithmic gap pin")
+    require(6**2 - 5 * 6 - 3 > 0, "even-to-odd envelope ratio pin")
+    require(2 * 5**2 - 8 * 5 - 5 > 0, "odd-to-even envelope ratio pin")
+    require(
+        Fraction(3, 5) * Fraction(18, 17) ** 3 < 1,
+        "n^3*H_n monotonicity pin",
+    )
+    previous_scaled: Fraction | None = None
+    for n in range(17, 25):
+        actual = max(
+            staircase_permanent(n, a, b)
+            * (a * (n - a) + b * (n - b))
+            / (n - a - b) ** 2
+            for a, b in cut_rows(n)
+            if b
+        )
+        envelope = high_proper_envelope(n)
+        require(actual == envelope, f"n={n}: balanced envelope diagnostic")
+        scaled = n**3 * envelope
+        if previous_scaled is not None:
+            require(scaled < previous_scaled, f"n={n}: scaled envelope diagnostic")
+        previous_scaled = scaled
+    results["proper_n17_envelope_gap"] = envelope_gap
+    return results
+
+
 def verify_sharp_constant_is_needed() -> tuple[int, int]:
     """The Bernoulli-style constant binomial(n,2)(1-ubar)^(n-2) is too weak.
 
@@ -577,7 +712,7 @@ def verify_sharp_constant_is_needed() -> tuple[int, int]:
     Taylor constant phi(ubar) was used.
     """
     opened: set[tuple[int, int, int]] = set()
-    for n in range(8, 17):
+    for n in range(8, 11):
         for a, b in cut_rows(n):
             floor_value = permanent_floor(n, a, b)
             coefficient = deficit_coefficient(n, a, b)
@@ -624,9 +759,9 @@ def verify_residual_shortfall() -> dict[int, Fraction]:
 
 
 def verify_proper_cut_headroom() -> dict[int, Fraction]:
-    """Record the worst proper cut, which is always the (1,1) staircase."""
+    """Record the finite core's worst proper cut, always of type (1,1)."""
     headroom: dict[int, Fraction] = {}
-    for n in range(8, 17):
+    for n in range(8, 11):
         worst: tuple[Fraction, int, int] | None = None
         for a, b in cut_rows(n):
             if b == 0:
@@ -816,6 +951,7 @@ def main() -> None:
     verify_subset_deficit_constants()
     verify_quadratic_remainder_family()
     row_count, worst = verify_cut_table()
+    high = verify_high_dimension_bernoulli()
     crude_open, crude_extra = verify_sharp_constant_is_needed()
     shortfall = verify_residual_shortfall()
     headroom = verify_proper_cut_headroom()
@@ -823,16 +959,22 @@ def main() -> None:
     n6_margin = verify_n6_type_114()
 
     closed = sum(1 for margin, _, _ in worst.values() if margin > 0)
-    print("common two-zero face family: n=6..16 certified")
+    print("common two-zero face family: n=6..10 certified")
     print(f"smallest L_n-gamma_n: {decimal_string(smallest_face_gap)}")
     print("staircase floor: permutation identity and (1,1) minimum certified")
-    print("common subset-deficit lemma: constants certified")
+    print("common subset-deficit lemma: n>=8 constants certified")
     print("quadratic remainder: phi decreasing on every localisation interval")
-    print(f"one scaling formula over {row_count} Hall cuts, n=8..16")
+    print(f"sharp low-dimensional formula over {row_count} Hall cuts, n=8..10")
     print(f"  rows closed: {row_count - 2}; rows left open: 2 (n=8 and n=9 marginal)")
     print(f"  dimensions whose worst row is closed outright: {closed} of {len(worst)}")
     print(f"smallest closed margin: {decimal_string(min(m for m, _, _ in worst.values() if m > 0))}")
     print(f"smallest proper-cut margin: {decimal_string(min(headroom.values()))}")
+    print("Bernoulli exclusion theorem: every Hall cut for n>=11 certified")
+    print(f"  n=11 marginal endpoint: {decimal_string(high['marginal_n11'])}")
+    print(
+        "  n=17 proper envelope gap: "
+        f"{decimal_string(high['proper_n17_envelope_gap'])}"
+    )
     print(
         f"crude Bernoulli constant would leave {crude_open} rows open "
         f"({crude_extra} of them the old n=8 p=1 certificates)"
