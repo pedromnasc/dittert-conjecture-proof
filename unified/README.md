@@ -13,7 +13,8 @@ Psi(u) = M (1-u)^n - gamma_n + Delta(u),   u = 1 - lambda,
 
 where `lambda` is Li's scaling constant, `M` is a lower bound for the
 permanent of the dominated doubly stochastic matrix, and `Delta` is a lower
-bound for the row/column deficit. The universal first pass is simply
+bound for the row/column deficit. The universal first pass, for homogeneity
+degree `d >= 1`, is simply
 
 ```text
 (1-u)^d >= 1-du,  Delta(u) >= C u^2

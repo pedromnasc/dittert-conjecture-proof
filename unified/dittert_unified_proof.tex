@@ -24,9 +24,9 @@
 
 \begin{abstract}
 This note isolates a reusable scalar exclusion behind the assembled proof of
-Dittert's conjecture.  If a degree-$d$ monotone homogeneous quantity dominates
-$M(1-u)^d$, while the loss from the candidate optimum is at least $Cu^2$, the
-Bernoulli inequality reduces exclusion to
+Dittert's conjecture.  If a degree-$d$ monotone homogeneous quantity, with
+$d\ge1$, dominates $M(1-u)^d$, while the loss from the candidate optimum is at
+least $Cu^2$, Bernoulli's inequality reduces exclusion to
 $M-\Gamma-d^2M^2/(4C)>0$.  For Dittert's functional this elementary margin
 excludes every Hall cut in every dimension $n\ge11$.  Only the three dimensions
 $8,9,10$ require the sharper Taylor remainder: its finite table has $51$ rows,
@@ -177,7 +177,7 @@ The following consequence is the reusable core.  It uses no localization,
 Taylor polynomial, or dimension-specific permanent computation.
 
 \begin{lemma}[Bernoulli exclusion]\label{lem:bernoulli}
-Let $F$ be coordinatewise monotone and homogeneous of degree $d$.  Suppose
+Let $F$ be coordinatewise monotone and homogeneous of degree $d\ge1$.  Suppose
 $A\ge(1-u)B$, $F(B)\ge M$, $F(A)=\Gamma-\delta$, and $\delta\ge Cu^2$, where
 $0\le u\le1$ and $C>0$.  If
 \begin{equation}\label{eq:bernoulli-margin}
