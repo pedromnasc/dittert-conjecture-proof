@@ -266,6 +266,27 @@ Independent scrutiny of both the mathematical reductions and the software is
 welcome. Please use [GitHub Issues](https://github.com/pedromnasc/dittert-conjecture-proof/issues)
 for errors, questions, or independently reproduced results.
 
+### External partial Lean formalization
+
+Ryosuke Shiroshita's [Scalar Hall Exclusion in Dimensions 11 through 15:
+A Partial Lean Formalization](https://doi.org/10.5281/zenodo.22412449)
+provides a technical note and downloadable Lean sources for selected scalar
+certificates in this working proof. The development is based on repository
+revision `894066bbaa715138c98bf3cb7c6fdb4f39a37701` and attributes the
+mathematical argument to this repository and its cited sources.
+
+The formalized statements cover the nonfull Hall scalar inequalities for
+`11 <= n <= 15`, and the literal near-zero polynomial inequalities for
+`n=8` on `[0,1/400]` and `n=9` on `[0,1/500]`. The supplement includes
+pinned Lean and Mathlib dependencies, reproduction instructions, and axiom
+audits. Original contributions in the external deposit are released under
+CC0 1.0, with third-party rights retained.
+
+This is a partial scalar formalization. It does not formalize the
+matrix-to-scalar reductions, the full matrix theorem, the remaining `n=8,9`
+intervals, or the matrix equality characterization, and it does not change
+the assembled proof's peer-review status.
+
 ## Citation
 
 Repository citation metadata is provided in [`CITATION.cff`](CITATION.cff).
